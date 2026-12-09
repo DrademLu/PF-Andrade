@@ -1,0 +1,77 @@
+{
+  "nota": "Objeto Bombeo para pegar en el Editor del Explorador OPC UA (o en ot-lab/opcua/modelo.json). host = Controllino del banco fisico.",
+  "objeto": {
+    "nombre": "Bombeo",
+    "icono": "plc",
+    "variables": [
+      {
+        "nombre": "Presion",
+        "tipo": "UInt16",
+        "valor": 0,
+        "escribible": false,
+        "icono": "",
+        "unidad": "cuentas",
+        "sim": {
+          "forma": "modbus",
+          "host": "192.168.10.11",
+          "puerto": 502,
+          "unit": 1,
+          "tabla": "hr",
+          "direccion": 0,
+          "escala": 1
+        }
+      },
+      {
+        "nombre": "BombaMarcha",
+        "tipo": "UInt16",
+        "valor": 0,
+        "escribible": false,
+        "icono": "",
+        "unidad": "",
+        "sim": {
+          "forma": "modbus",
+          "host": "192.168.10.11",
+          "puerto": 502,
+          "unit": 1,
+          "tabla": "hr",
+          "direccion": 1,
+          "escala": 1
+        }
+      },
+      {
+        "nombre": "Bomba",
+        "tipo": "UInt16",
+        "valor": 0,
+        "escribible": false,
+        "icono": "",
+        "unidad": "",
+        "sim": {
+          "forma": "modbus",
+          "host": "192.168.10.11",
+          "puerto": 502,
+          "unit": 1,
+          "tabla": "hr",
+          "direccion": 4,
+          "escala": 1
+        }
+      },
+      {
+        "nombre": "Alarma",
+        "tipo": "UInt16",
+        "valor": 0,
+        "escribible": false,
+        "icono": "",
+        "unidad": "",
+        "sim": {
+          "forma": "modbus",
+          "host": "192.168.10.11",
+          "puerto": 502,
+          "unit": 1,
+          "tabla": "hr",
+          "direccion": 5,
+          "escala": 1
+        }
+      }
+    ]
+  }
+}

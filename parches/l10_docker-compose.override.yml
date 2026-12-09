@@ -1,0 +1,5 @@
+# Proyecto final: la pasarela HT-M7603 FISICA (192.168.10.70) envia a la IP del PC por UDP 1700.
+# Se publica el puerto del gateway bridge en el PC (Material extra L10, lamina 51).
+services:
+  chirpstack-gateway-bridge:
+    ports: ["1700:1700/udp"]

@@ -1,0 +1,29 @@
+diff --git a/opcua-explorer/generator.py b/opcua-explorer/generator.py
+index c26b8fa..bcc9140 100644
+--- a/opcua-explorer/generator.py
++++ b/opcua-explorer/generator.py
+@@ -215,8 +215,9 @@ def _sim_expr(v: dict[str, Any]) -> str | None:
+         fn = MODBUS_TABLES[s["tabla"]]
+         bits = s["tabla"] in ("coils", "di")
+         e = f"leer_modbus({s['host']!r}, {s['puerto']}, {s['unit']}, {fn!r}, {s['direccion']}, {_lit(s['escala'])}, {bits})"
+-        if tipo == "Boolean":
+-            return e
++        # La conversión al tipo OPC UA la hace el bucle (tras comprobar None): aquí va el valor crudo.
++        # Antes se envolvía también aquí en ua.Variant(round(...)) y los tipos enteros/Float fallaban.
++        return e
+     else:
+         return None
+     if tipo == "Double":
+@@ -292,7 +293,11 @@ def generate(model: dict[str, Any]) -> dict[str, Any]:
+               "        c = ModbusTcpClient(host, port=puerto, timeout=1, retries=0)",
+               "        c.connect()",
+               "        _modbus[(host, puerto)] = c",
+-              "    r = getattr(c, funcion)(direccion, count=1, device_id=unit)",
++              "    try:   # sin red o PLC apagado: None (el valor se queda congelado), sin tumbar el servidor",
++              "        r = getattr(c, funcion)(direccion, count=1, device_id=unit)",
++              "    except Exception:",
++              "        c.close()",
++              "        return None",
+               "    if r.isError():",
+               "        return None",
+               "    return bool(r.bits[0]) if bits else r.registers[0] * escala",

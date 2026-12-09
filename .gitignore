@@ -1,0 +1,9 @@
+**/credenciales.h
+*.key
+.env
+build/
+*.bin
+*.elf
+**/*.bak
+nodered/data/*
+!nodered/data/flows.json
