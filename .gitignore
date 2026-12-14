@@ -7,3 +7,6 @@ build/
 **/*.bak
 nodered/data/*
 !nodered/data/flows.json
+
+# Respaldos de los LoPy4: contienen la configuración Wi-Fi (NVS) y código antiguo con contraseñas
+respaldos_lopy/

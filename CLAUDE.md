@@ -9,7 +9,10 @@ El sistema tiene dos caminos de datos que terminan en Odoo:
 ```
 CONTROL   P1 ─A0─► Controllino Mega 192.168.10.11:502 ─Modbus TCP─► opcua-py :4840 ─OPC UA─► Node-RED :1880 ─JSON-RPC─► Odoo :8069
 MONITOREO P2 ─I0.7─► ESP32 PLC 14 + RN2903 ─LoRaWAN US915 sub-banda 2─► HT-M7603 192.168.10.70 ─UDP 1700─► ChirpStack :8089 ─MQTT─► tab-broker 192.168.1.50:1883 ─► Node-RED
+          (alternativa en uso: gateway LoPy4 de un canal, 903,9 MHz SF10, por la Wi-Fi del campus; ver más abajo)
 ```
+
+`BITACORA.md` registra lo hecho en cada sesión, con los valores medidos. Al terminar una sesión de trabajo, añadir una entrada.
 
 Reglas de diseño del enunciado:
 - LoRaWAN **no** cierra lazos de control ni de protección.
@@ -28,7 +31,9 @@ Reglas de diseño del enunciado:
   - `nodered/flows.json` contiene las pestañas «Supervisión» y «Gestión» y el tablero `/ui`.
   - `flows.json` se **genera** con `nodered/generar_flows.py`. Para cambiar IP, ids de equipos de Odoo o límites de «sin datos», editar el `.py` y regenerar; no tocar el JSON a mano.
 - `odoo/odoo_setup.py` crea la base, instala Mantenimiento y crea los equipos B-101 y TR-01. Pide las credenciales al ejecutarse.
-- `parches/` contiene los arreglos del entorno: el parche del Explorador OPC UA del ot-lab y el override del UDP 1700 de la pila l10.
+- `parches/` contiene los arreglos del entorno: el parche del Explorador OPC UA del ot-lab, el override del UDP 1700 de la pila l10 y la región `us915_1` de un canal para el LoPy4.
+- `BITACORA.md` es el registro de sesiones de trabajo en el banco.
+- `respaldos_lopy/` contiene los respaldos de la flash de los LoPy4 y los scripts para leerlos. **Está fuera de git.**
 - `pruebas_banco_virtual/` son capturas de referencia. **No son evidencia del informe.**
 
 ## Contrato de datos (no cambiarlo: el docente comprueba estos nombres)
@@ -57,6 +62,15 @@ Reglas de diseño del enunciado:
   - broker: `192.168.1.50`.
 - Apagar todo al terminar: `docker compose stop` en cada pila. Con `stop` (o `down` sin `-v`) los datos se conservan.
 
+## Gateway LoPy4 (alternativa de un canal)
+- Dos Pycom LoPy4 con el firmware compilado `lora_dashboard` (ESP-IDF; **no** es MicroPython, y su código fuente no está disponible). Los respaldos de la flash están en `respaldos_lopy/`, fuera de git.
+- **Gateway:** MAC `30:ae:a4:50:57:8c`, EUI `30AEA4FFFE50578C`. Escucha 903,9 MHz, SF10, 125 kHz y reenvía por UDP 1700 a la IP del PC. Su placa de expansión suele salir como COM17 (FTDI `DO0039GZA`).
+- **Segunda LoPy4:** MAC `b4:e6:2d:f4:8d:dd`, usada como **sniffer de bajada** (`lns off`, `gw 923.3 10 500 1`). Suele salir como COM18.
+- Consola serie a 115200 baudios: `gw <MHz> <sf> <bw_khz> [iq] [priv] | scan | status | lns <host> [port]|off`. Abrir el puerto con DTR activo y RTS inactivo; con RTS activo la placa queda en reset. Modo descarga para esptool: puente P2/G23–GND y reset.
+- **La IP del PC en la Wi-Fi del campus cambia** (DHCP). En cada sesión: `ipconfig` y luego `lns <IP>` en el gateway.
+- Región `us915_1` de la pila l10 limitada a `[8]` y sin ADR (`parches/l10_region_us915_1_canal_unico.md`). Nodo TR-01: `CANAL_UNICO 8`.
+- Heltec (L10, RadioLib 8.0.0): perfil `us915-heltec-104` (1.0.4, RP002-1.0.3). Necesitan `scanGuardA = 50` y la trama vacía ante `-1124`; los dos arreglos ya están en `Practica LoraWAN/NodoHeltecL10*`.
+
 ## Averías conocidas (ya diagnosticadas)
 1. **El Explorador OPC UA genera un opcua-py que se cae** con UInt16 desde Modbus, o cuando el PLC deja de responder. Se arregla con `git apply parches/ot-lab_generator_modbus.patch` en el ot-lab y luego `docker compose up -d --build opcua-explorer`.
 2. **La pila l10 no crea sus tablas:** el script initdb tiene saltos de línea CRLF. Se arregla así:
@@ -68,6 +82,9 @@ Reglas de diseño del enunciado:
 4. **Otro ChirpStack u otro Node-RED encendido** choca en los puertos 1700, 1880 y 1883: hay que apagarlo.
 5. **Hora del nodo:** si el DS3231 no responde, `ts_nodo` son segundos desde el arranque y la antigüedad del tablero sale absurda. Se arregla con `hora <unix>` en el monitor serie del nodo.
 6. **Mientras opcua-py esté conectado, el Controllino atiende a un solo cliente.** Para usar mbpoll, detener antes opcua-py.
+7. **Con el LoPy4, el nodo da `-1116` aunque el gateway diga `sent (error 0 us)`:** la ventana RX del nodo es demasiado estrecha. Se arregla con `scanGuardA = 50` (RadioLib).
+8. **`-1124` (`RADIOLIB_ERR_MAC_ANSWERS_PENDING`) con SF10:** con DR0 caben 11 B, y 9 B más las respuestas MAC no caben. Se arregla enviando una trama vacía.
+9. **JoinRequest «fantasma» a unos −110 dBm con SNR negativo:** es una fuga de otros canales captada por un gateway muy cercano. ChirpStack responde en la frecuencia equivocada. No es una avería: se ignora, y deja de pasar cuando el nodo usa un solo canal.
 
 ## Depuración LoRaWAN
 1. ¿Llega algo de la pasarela? Revisar `docker logs l10-gateway-bridge`.

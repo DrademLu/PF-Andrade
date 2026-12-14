@@ -13,6 +13,7 @@ Esta guía parte de un PC con Windows en el que todavía no hay nada instalado y
 ```
 CONTROL (cable)   P1 ─A0─► Controllino Mega ─Modbus TCP 502─► opcua-py ─OPC UA 4840─► Node-RED ─JSON-RPC 8069─► Odoo
 MONITOREO (radio) P2 ─I0.7─► ESP32 PLC 14 + RN2903 ─LoRaWAN─► HT-M7603 ─UDP 1700─► ChirpStack ─MQTT 1883─► Node-RED
+                                                        └─ o bien: gateway LoPy4 de un canal, por Wi-Fi del campus (§5.4)
 ```
 
 | Fase | Qué se hace | Horas (enunciado) |
@@ -123,6 +124,8 @@ docker exec l10-postgres psql -U chirpstack -d chirpstack -c "create extension i
 docker restart l10-chirpstack
 ```
 ChirpStack queda en http://localhost:8089, con el usuario y la contraseña por defecto de la guía del banco. Cámbialos si el PC sale de la red del laboratorio.
+
+> **Con el gateway LoPy4 (§5.4)** la región `us915_1` de esta pila tiene que estar limitada al canal 8 y sin ADR: ver `parches/l10_region_us915_1_canal_unico.md`. Para volver a la HT-M7603 se restaura el original (`region_us915_1.toml.orig_8canales`).
 
 ### 2.5 Odoo
 - El enunciado pide el entorno revisado en clase con el **Ing. Galo**. Si lo tienes, arráncalo tal como quedó en esa sesión.
@@ -295,6 +298,35 @@ ChirpStack queda en http://localhost:8089, con el usuario y la contraseña por d
 - un ascendente con su objeto decodificado, igual a lo que imprime el monitor serie;
 - el mismo mensaje en `mosquitto_sub`.
 
+### 5.4 Gateway alternativo: LoPy4 de un canal
+Si no se usa la HT-M7603, el gateway puede ser un **Pycom LoPy4** con el firmware `lora_dashboard`. Lo que se sabe de él está en `BITACORA.md` (2026-12-11), y sus respaldos en `respaldos_lopy/`, que no van a git.
+
+**Qué es:**
+- Un gateway LoRaWAN de **un solo canal**: escucha **903,9 MHz (canal 8), SF10, 125 kHz** y transmite las bajadas por RX1 (923,3 MHz, SF10, 500 kHz).
+- Se conecta por **Wi-Fi** («Red abierta UCUENCA»), no por el switch 192.168.10.x, y reenvía con el protocolo UDP de Semtech a `<IP del PC>:1700`.
+- Gateway EUI **`30AEA4FFFE50578C`** (el de la MAC `30:ae:a4:50:57:8c`). Se registra en ChirpStack como cualquier gateway.
+
+**Puesta en marcha:**
+1. Ver la IP del PC en la Wi-Fi del campus (`ipconfig`). **Cambia con DHCP**: revisarla cada sesión.
+2. Apuntar el gateway al PC, por la consola serie (115200 baudios) o por su web (`https://<IP del LoPy>/`, sección «Servidor LoRaWAN»):
+   ```
+   lns <IP del PC>        # p. ej. lns 10.26.21.10
+   status                 # debe decir rx 903.900 MHz SF10 BW125 iq=0
+   ```
+   Si el modo de radio no es ese, se fija con `gw 903.9 10 125 0`.
+3. Región `us915_1` limitada al canal 8 y sin ADR (`parches/l10_region_us915_1_canal_unico.md`).
+4. En unos 30 s, `docker logs l10-gateway-bridge` debe mostrar `stats` del EUI `30aea4fffe50578c`.
+
+**Lo que cambia en el nodo:**
+- **Un solo canal y SF10.** El nodo TR-01 lo hace con `#define CANAL_UNICO 8`. Con las Heltec (RadioLib) no hace falta tocar canales: la máscara llega en el JoinAccept. La unión tarda unos minutos, porque solo ~1 de cada 9 intentos sale por el canal 8.
+- **Con SF10 caben solo 11 B.** Con la trama de 9 B y respuestas MAC pendientes, RadioLib da `-1124`. Los firmwares Heltec de la L10 ya envían una trama vacía en ese caso.
+- **Ventana RX:** con este gateway las Heltec necesitan `node->scanGuardA = 50;`; sin eso no oyen el JoinAccept (`-1116`).
+- **Periodo efectivo de ~39 s:** la regla del 1 % con 370 ms de tiempo en el aire. Declararlo en el informe (Paso 22).
+
+**Sin la red del campus (en casa):** cada LoPy4 levanta su propio punto de acceso `LoPy4-LoRa` en `https://192.168.4.1`; la contraseña se imprime por serie al arrancar. Desde ahí se cambia la Wi-Fi en «Configurar hotspot». Guarda **una sola** red: en la universidad hay que volver a poner «Red abierta UCUENCA», sin contraseña. Las dos placas usan el mismo nombre de red, así que mientras configuras una, deja la otra apagada.
+
+**Para el informe:** declarar que el gateway es de un canal, con firmware de terceros (el autor es probablemente Jean; el código fuente no está disponible), y que eso obliga a usar SF10 y un solo canal.
+
 ---
 
 ## 6. F4 · Node-RED: tablero único (Pasos 23-28)
@@ -413,6 +445,7 @@ ChirpStack queda en http://localhost:8089, con el usuario y la contraseña por d
 - [ ] Otros ChirpStack o Node-RED apagados (puertos 1700, 1880 y 1883 libres)
 - [ ] Banco virtual, ot-lab (3 servicios), pila l10 y Odoo arriba; parche de 1.4 (a) aplicado
 - [ ] PC en 192.168.10.1, Controllino en .11 y pasarela en .70, todos en el switch; UDP 1700 abierto en el cortafuegos
+- [ ] Si el gateway es el LoPy4: IP del PC en la Wi-Fi del campus revisada y `lns <IP>` hecho; región `us915_1` en canal 8; `CANAL_UNICO 8` en el TR-01
 - [ ] **Antena puesta antes de energizar**; cableado hecho con la fuente apagada; cursores nunca a 24 V
 - [ ] El comando `?` del nodo **no** dice `arranque` (hora válida)
 - [ ] `credenciales.h` y `odoo_credenciales.json` creados y **fuera de git**

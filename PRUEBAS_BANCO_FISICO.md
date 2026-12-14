@@ -102,6 +102,21 @@ Si falla la unión:
 
 (Fila F3 de la hoja PF.9.)
 
+### P3-B · Si el gateway es el LoPy4 de un canal (guía §5.4)
+
+En la columna **Virtual**, «Heltec» significa que la prueba ya salió bien en el banco físico con una Heltec, no con el TR-01. Ver `BITACORA.md`.
+
+| # | Qué hacer | Esperado | Virtual | Real |
+|---|---|---|---|---|
+| 3B.1 | `ipconfig`, y en la consola del LoPy: `lns <IP del PC>` y `status` | `server <IP> -> <IP>:1700`; `rx 903.900 MHz SF10 BW125 iq=0` | Heltec ✔ | IP PC: ___ |
+| 3B.2 | `docker logs l10-gateway-bridge --tail 20` | `stats` del EUI `30aea4fffe50578c` cada ~30 s | Heltec ✔ | |
+| 3B.3 | Nodo TR-01 con `CANAL_UNICO 8`: arranque | `Canal activo: solo 8 (903.9 MHz), DR0 fijo, ADR off` | — | |
+| 3B.4 | Esperar la unión (pueden ser varios minutos) | En la consola del LoPy: `GW-RX … JoinReq <DevEUI>` y `GW-TX 923.300 MHz SF10 BW500 … sent (error 0 us) \| JoinAccept`; el nodo dice `accepted` | Heltec ✔ | t unión: ___ |
+| 3B.5 | Varios ascendentes seguidos | `GW-RX 903.900 MHz SF10` con fCnt consecutivos; anotar RSSI y SNR | Heltec ✔ (45 seguidas) | RSSI/SNR: ___ |
+| 3B.6 | Respuestas MAC con SF10 | Ningún envío bloqueado por longitud (el límite con DR0 es de 11 B) | Heltec ✔ (tras el arreglo) | |
+
+Si la unión falla con `-1116` aunque el LoPy diga `sent (error 0 us)`, el JoinAccept sale bien y el problema es la ventana de recepción del nodo (bitácora, 2026-12-11).
+
 ---
 
 ## P4 · Node-RED (≈ 20 min)
