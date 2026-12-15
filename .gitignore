@@ -10,3 +10,9 @@ nodered/data/*
 
 # Respaldos de los LoPy4: contienen la configuración Wi-Fi (NVS) y código antiguo con contraseñas
 respaldos_lopy/
+
+# Credenciales de Odoo (se leen desde la carpeta de datos de Node-RED)
+**/odoo_credenciales.json
+
+# Visual Studio
+.vs/

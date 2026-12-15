@@ -1,5 +1,5 @@
 {
-  "nota": "Objeto Bombeo para pegar en el Editor del Explorador OPC UA (o en ot-lab/opcua/modelo.json). host = Controllino del banco fisico.",
+  "nota": "Objeto Bombeo para pegar en el Editor del Explorador OPC UA (o en ot-lab/opcua/modelo.json). host = OpenPLC del ot-lab (172.28.0.10:502), PF v2. Antes: Controllino 192.168.10.11.",
   "objeto": {
     "nombre": "Bombeo",
     "icono": "plc",
@@ -13,7 +13,7 @@
         "unidad": "cuentas",
         "sim": {
           "forma": "modbus",
-          "host": "192.168.10.11",
+          "host": "172.28.0.10",
           "puerto": 502,
           "unit": 1,
           "tabla": "hr",
@@ -30,7 +30,7 @@
         "unidad": "",
         "sim": {
           "forma": "modbus",
-          "host": "192.168.10.11",
+          "host": "172.28.0.10",
           "puerto": 502,
           "unit": 1,
           "tabla": "hr",
@@ -47,7 +47,7 @@
         "unidad": "",
         "sim": {
           "forma": "modbus",
-          "host": "192.168.10.11",
+          "host": "172.28.0.10",
           "puerto": 502,
           "unit": 1,
           "tabla": "hr",
@@ -64,7 +64,7 @@
         "unidad": "",
         "sim": {
           "forma": "modbus",
-          "host": "192.168.10.11",
+          "host": "172.28.0.10",
           "puerto": 502,
           "unit": 1,
           "tabla": "hr",
