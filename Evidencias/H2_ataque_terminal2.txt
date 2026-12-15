@@ -1,0 +1,7 @@
+﻿15:23:39.499 [*] Conectando al Conpot en 172.28.0.90:5020 ...
+[*] FC06: escribir 1234 en el holding register 0
+    ExceptionResponse(dev_id=1, function_code=134, exception_code=2) -> rechazada
+[*] FC03: leer 5 holding registers desde 0 (reto)
+    ExceptionResponse(dev_id=1, function_code=131, exception_code=2) -> rechazada
+[*] FC03 con unit 255 (la plantilla default de Conpot usa slave id 255)
+    ExceptionResponse(dev_id=255, function_code=131, exception_code=4) -> rechazada

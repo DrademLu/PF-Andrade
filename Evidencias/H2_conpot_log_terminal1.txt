@@ -1,0 +1,102 @@
+﻿docker : WARNING:scapy.runtime:No route found for IPv6 destination :: (no default route?)
+En línea: 2 Carácter: 1
++ docker logs --since 3m conpot 2>&1 | Tee-Object "$e\H2_conpot_log_ter ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING:scapy.r...default route?):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+WARNING:root:--force option specified. Using testing configuration
+2026-12-15 15:22:44,566 --force option specified. Using testing configuration
+2026-12-15 15:22:44,568 Starting Conpot using template: 
+/home/conpot/.local/lib/python3.6/site-packages/conpot-0.6.0-py3.6.egg/conpot/templates/default
+2026-12-15 15:22:44,568 Starting Conpot using configuration found in: 
+/home/conpot/.local/lib/python3.6/site-packages/conpot-0.6.0-py3.6.egg/conpot/testing.cfg
+WARNING:conpot.core.virtual_fs:Using default FS path. 
+tar:///home/conpot/.local/lib/python3.6/site-packages/conpot-0.6.0-py3.6.egg/conpot/data.tar
+2026-12-15 15:22:44,576 Using default FS path. 
+tar:///home/conpot/.local/lib/python3.6/site-packages/conpot-0.6.0-py3.6.egg/conpot/data.tar
+2026-12-15 15:22:44,578 Initializing Virtual File System at /tmp/__conpot__lvochoh7. Source specified : 
+tar:///home/conpot/.local/lib/python3.6/site-packages/conpot-0.6.0-py3.6.egg/conpot/data.tar
+ Please wait while the system copies all specified files
+2026-12-15 15:22:44,744 Fetched 192.188.48.129 as external ip.
+2026-12-15 15:22:44,748 Conpot modbus initialized
+2026-12-15 15:22:44,749 Found and enabled modbus protocol.
+2026-12-15 15:22:44,751 Conpot S7Comm initialized
+2026-12-15 15:22:44,751 Found and enabled s7comm protocol.
+2026-12-15 15:22:44,753 Found and enabled http protocol.
+2026-12-15 15:22:44,755 Found and enabled snmp protocol.
+2026-12-15 15:22:44,757 Conpot Bacnet initialized using the 
+/home/conpot/.local/lib/python3.6/site-packages/conpot-0.6.0-py3.6.egg/conpot/templates/default/bacnet/bacnet.xml 
+template.
+2026-12-15 15:22:44,757 Found and enabled bacnet protocol.
+2026-12-15 15:22:44,760 IPMI BMC initialized.
+2026-12-15 15:22:44,760 Conpot IPMI initialized using 
+/home/conpot/.local/lib/python3.6/site-packages/conpot-0.6.0-py3.6.egg/conpot/templates/default/ipmi/ipmi.xml template
+2026-12-15 15:22:44,760 Found and enabled ipmi protocol.
+2026-12-15 15:22:44,762 Class    22/0x0016, Instance   1, Attribute     1 <== [{'class': 22}, {'instance': 1}, 
+{'attribute': 1}]
+2026-12-15 15:22:44,762 Class    22/0x0016, Instance   1, Attribute     2 <== [{'class': 22}, {'instance': 1}, 
+{'attribute': 2}]
+2026-12-15 15:22:44,762 Class    22/0x0016, Instance   1, Attribute     1 <== [{'class': 22}, {'instance': 1}, 
+{'attribute': 1}]
+2026-12-15 15:22:44,763 Class    22/0x0016, Instance   1, Attribute     3 <== [{'class': 22}, {'instance': 1}, 
+{'attribute': 3}]
+2026-12-15 15:22:44,763 Class    22/0x0016, Instance   1, Attribute     1 <== [{'class': 22}, {'instance': 1}, 
+{'attribute': 1}]
+2026-12-15 15:22:44,763 Class    22/0x0016, Instance   1, Attribute     2 <== [{'class': 22}, {'instance': 1}, 
+{'attribute': 2}]
+2026-12-15 15:22:44,764 Found and enabled enip protocol.
+2026-12-15 15:22:44,766 Creating persistent data store for protocol: ftp
+2026-12-15 15:22:44,777 FTP Serving File System at /data/ftp/ in vfs. FTP data_fs sub directory: /ftp
+2026-12-15 15:22:44,782 Found and enabled ftp protocol.
+2026-12-15 15:22:44,785 Creating persistent data store for protocol: tftp
+2026-12-15 15:22:44,789 TFTP Serving File System at /data/tftp/ in vfs. TFTP data_fs sub directory: /tftp
+2026-12-15 15:22:44,790 Found and enabled tftp protocol.
+2026-12-15 15:22:44,791 No proxy template found. Service will remain unconfigured/stopped.
+2026-12-15 15:22:44,791 Modbus server started on: ('0.0.0.0', 5020)
+2026-12-15 15:22:44,792 S7Comm server started on: ('0.0.0.0', 10201)
+2026-12-15 15:22:44,792 HTTP server started on: ('0.0.0.0', 8800)
+2026-12-15 15:22:44,988 SNMP server started on: ('0.0.0.0', 16100)
+2026-12-15 15:22:44,990 Bacnet server started on: ('0.0.0.0', 47808)
+2026-12-15 15:22:44,990 IPMI server started on: ('0.0.0.0', 6230)
+2026-12-15 15:22:44,990 handle server PID [    1] running on ('0.0.0.0', 44818)
+2026-12-15 15:22:44,991 handle server PID [    1] responding to external done/disable signal in object 134362421909448
+2026-12-15 15:22:44,991 FTP server started on: ('0.0.0.0', 2121)
+2026-12-15 15:22:44,991 Starting TFTP server at ('0.0.0.0', 6969)
+2026-12-15 15:23:35,605 New s7comm session from 172.28.0.2 (f9346c58-b953-4829-a290-d267a5295f85)
+2026-12-15 15:23:35,606 New S7 connection from 172.28.0.2:47928. (f9346c58-b953-4829-a290-d267a5295f85)
+2026-12-15 15:23:35,608 New modbus session from 172.28.0.2 (c461636e-6097-4960-b951-8eac321f8dc4)
+2026-12-15 15:23:35,611 New Modbus connection from 172.28.0.2:53392. (c461636e-6097-4960-b951-8eac321f8dc4)
+ERROR:conpot.protocols.modbus.modbus_server:Exception occurred in ModbusServer.handle() at sock.recv(): [Errno 104] 
+Connection reset by peer
+2026-12-15 15:23:35,612 Exception occurred in ModbusServer.handle() at sock.recv(): [Errno 104] Connection reset by 
+peer
+2026-12-15 15:23:35,616 Modbus client disconnected. (c461636e-6097-4960-b951-8eac321f8dc4)
+2026-12-15 15:23:35,875 New Modbus connection from 172.28.0.2:53406. (c461636e-6097-4960-b951-8eac321f8dc4)
+ERROR:conpot.protocols.modbus.modbus_server:Exception occurred in ModbusServer.handle() at sock.recv(): [Errno 104] 
+Connection reset by peer
+2026-12-15 15:23:35,876 Exception occurred in ModbusServer.handle() at sock.recv(): [Errno 104] Connection reset by 
+peer
+2026-12-15 15:23:35,876 Modbus client disconnected. (c461636e-6097-4960-b951-8eac321f8dc4)
+2026-12-15 15:23:36,123 New S7 connection from 172.28.0.2:47934. (f9346c58-b953-4829-a290-d267a5295f85)
+2026-12-15 15:23:39,502 New Modbus connection from 172.28.0.2:59344. (c461636e-6097-4960-b951-8eac321f8dc4)
+ERROR:conpot.protocols.modbus.slave:Exception caught: Modbus Error: Exception code = 2. (A proper response will be 
+sent to the peer)
+2026-12-15 15:23:39,502 Exception caught: Modbus Error: Exception code = 2. (A proper response will be sent to the 
+peer)
+2026-12-15 15:23:39,506 Modbus traffic from 172.28.0.2: {'request': b'0001000000060106000004d2', 'slave_id': 1, 
+'function_code': 6, 'response': b'8602'} (c461636e-6097-4960-b951-8eac321f8dc4)
+2026-12-15 15:23:39,506 Modbus response sent to 172.28.0.2
+ERROR:conpot.protocols.modbus.slave:Exception caught: Modbus Error: Exception code = 2. (A proper response will be 
+sent to the peer)
+2026-12-15 15:23:39,506 Exception caught: Modbus Error: Exception code = 2. (A proper response will be sent to the 
+peer)
+2026-12-15 15:23:39,507 Modbus traffic from 172.28.0.2: {'request': b'000200000006010300000005', 'slave_id': 1, 
+'function_code': 3, 'response': b'8302'} (c461636e-6097-4960-b951-8eac321f8dc4)
+2026-12-15 15:23:39,507 Modbus response sent to 172.28.0.2
+2026-12-15 15:23:39,507 Modbus traffic from 172.28.0.2: {'request': b'000300000006ff0300000005', 'slave_id': 255, 
+'function_code': None, 'response': b''} (c461636e-6097-4960-b951-8eac321f8dc4)
+2026-12-15 15:23:39,508 Modbus response sent to 172.28.0.2
+2026-12-15 15:23:39,508 Modbus client disconnected. (c461636e-6097-4960-b951-8eac321f8dc4)
+2026-12-15 15:24:07,519 Session timed out: f9346c58-b953-4829-a290-d267a5295f85
+2026-12-15 15:24:09,521 Session timed out: c461636e-6097-4960-b951-8eac321f8dc4

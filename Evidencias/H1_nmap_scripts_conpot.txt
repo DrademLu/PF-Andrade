@@ -1,0 +1,27 @@
+﻿Tue Dec 15 15:24:43 UTC 2026
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-15 15:24 +0000
+docker : 2026/12/15 15:24:44 socat[12] E read(6, 0x7403037ea000, 8192): Connection reset by peer
+En línea: 3 Carácter: 1
++ docker run --rm --network ot-lab_ot-lab nicolaka/netshoot sh -c "soca ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (2026/12/15 15:2...n reset by peer:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Nmap scan report for localhost (127.0.0.1)
+Host is up (0.000020s latency).
+
+PORT    STATE SERVICE
+502/tcp open  mbap
+|_modbus-discover: ERROR: Script execution failed (use -d to debug)
+
+Nmap done: 1 IP address (1 host up) scanned in 0.10 seconds
+Starting Nmap 7.99 ( https://nmap.org ) at 2026-12-15 15:24 +0000
+2026/12/15 15:24:44 socat[14] E read(6, 0x7fb41c82f000, 8192): Connection reset by peer
+Nmap scan report for localhost (127.0.0.1)
+Host is up (0.000021s latency).
+
+PORT    STATE SERVICE
+102/tcp open  iso-tsap
+|_s7-info: ERROR: Script execution failed (use -d to debug)
+
+Nmap done: 1 IP address (1 host up) scanned in 5.10 seconds

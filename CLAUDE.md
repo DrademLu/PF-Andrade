@@ -1,6 +1,8 @@
 # Proyecto final PF — Informática Industrial (Universidad de Cuenca)
 
-Responder siempre en **español**. La usuaria es Claudia Estefanía Padilla Guamán, estudiante de la maestría (MCIE). El enunciado es `ii-pf-presencial-v1.pdf` («Del campo al ERP»), en su variante presencial. El docente es Pablo Barbecho.
+Responder siempre en **español**. El PF es **individual, de Luis Antonio Andrade** (maestría MCIE). Claudia Estefanía Padilla Guamán hace el suyo aparte y tiene su propia guía. El docente es Pablo Barbecho.
+
+> **Cambio de alcance (2026-12-14).** Ya no hacen falta el Controllino ni el PLC 14. El PF recorre la pirámide sobre los contenedores del ot-lab (Taller 5: Modbus/OpenPLC, OPC UA, SCADA, tráfico y honeypot) y usa LoRaWAN real (nodos Heltec y gateway LoPy4) para el tanque. El plan vigente está en `PLAN_PF.md`; lo que sigue debajo describe el diseño anterior y se irá actualizando. Las referencias son `Taller2_Practicas_guiadas_otlab_INI.pdf` y `AndradeLuisRetoEnClase.pdf`, que muestra el formato del informe.
 
 ## Qué es el proyecto
 
@@ -97,7 +99,7 @@ Reglas de diseño del enunciado:
 
 ## Reglas
 - **Claves y contraseñas:** `credenciales.h` (AppKey) y `odoo_credenciales.json` **nunca** van a git ni a capturas. El `.gitignore` ya los excluye. No copiar claves en este archivo, en commits ni en mensajes.
-- **Evidencias:** el informe y la hoja PF.9 se basan **solo en mediciones del banco físico**. No inventar valores, no rellenar tablas con datos del banco virtual y no presentar como medido algo que no se midió. El enunciado pone cero a los trabajos «sin verificación experimental».
+- **Evidencias:** el informe se basa **solo en mediciones reales propias**: los contenedores del ot-lab ejecutados por Luis y el enlace LoRaWAN real. Las capturas de `pruebas_banco_virtual/` y las de otras personas no cuentan. No inventar valores, no rellenar tablas con datos del banco virtual y no presentar como medido algo que no se midió. El enunciado pone cero a los trabajos «sin verificación experimental».
 - **Autoría:** el código de este repositorio se escribió y probó antes, en el banco virtual. Si el trabajo resulta individual, hay que declarar en el informe el origen del código y poner los autores correctos en los encabezados. No atribuir trabajo a quien no lo hizo.
 - **Seguridad eléctrica:**
   - Antena de 915 MHz puesta **antes** de energizar el RN2903.

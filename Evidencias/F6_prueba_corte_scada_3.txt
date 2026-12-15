@@ -1,0 +1,28 @@
+﻿
+[17:53:33 UTC] 1. Estado inicial (presión normal, bomba en marcha)
+presion=600  marcha=0 paro=0 rearme=0  |  bomba(R0)=0 baliza(R1)=0
+presion=600  marcha=0 paro=0 rearme=0  |  bomba(R0)=1 baliza(R1)=0
+PLC: presion=600 marcha=1 orden=1 alarma=0  (HR0-5 = [600, 1, 0, 0, 1, 0])
+
+[17:53:38 UTC] 2. CORTE: opcua-py fuera de la red (el SCADA pierde el PLC)
+   Tablero: la bomba debe pasar a «sin datos» en > 5 s. Captura F6_01.
+
+[17:53:58 UTC] 3. Sobrepresión en campo durante el corte
+presion=900  marcha=0 paro=0 rearme=0  |  bomba(R0)=0 baliza(R1)=1
+   El PLC (leído por ingeniería local, 502) y el campo deben mostrar el disparo:
+PLC: presion=900 marcha=0 orden=0 alarma=1  (HR0-5 = [900, 0, 0, 0, 0, 1])
+presion=900  marcha=0 paro=0 rearme=0  |  bomba(R0)=0 baliza(R1)=1
+
+[17:54:03 UTC] 4. Se mantiene el corte 65 s más
+
+[17:55:08 UTC] 5. Reconexión de opcua-py con su IP 172.28.0.21
+   Tablero: vuelve con alarma = 1 y bomba = 0 (protegida durante el corte). Captura F6_02.
+   (Node-RED reintenta la sesión OPC UA cada ~15 s: el tablero tarda hasta ~30 s en volver)
+PLC: presion=900 marcha=0 orden=0 alarma=1  (HR0-5 = [900, 0, 0, 0, 0, 1])
+
+[17:55:54 UTC] 6. Normalización: presión 600 y rearme
+presion=600  marcha=0 paro=0 rearme=0  |  bomba(R0)=0 baliza(R1)=1
+presion=600  marcha=0 paro=0 rearme=0  |  bomba(R0)=0 baliza(R1)=0
+PLC: presion=600 marcha=0 orden=0 alarma=0  (HR0-5 = [600, 0, 0, 0, 0, 0])
+
+[17:56:00 UTC] Fin. (docker rm -f campo-pf para quitar el auxiliar)
