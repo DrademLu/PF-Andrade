@@ -311,13 +311,20 @@ Resumen con `otlab/resumen_pcap.sh`.
   - PF.7 (a) bomba, (b) tanque, (c) Odoo R1/R2 y (d) fallos;
   - PF.8, pirámide por niveles IEC 62264-1 con IP, puerto y protocolo.
 
+### F5_11 y guía de Claudia (22:23–22:35 UTC)
+- Guía de Claudia reescrita para el ot-lab con LoRaWAN real (commit `df65b51`).
+- **F5_11:**
+  - Primer intento: #8 en Reparado; disparo (880) a las 22:23:48.625 → **#9** a las 22:23:59. La terminal capturada era la del tópico `event/up`, no la de `planta/erp/solicitud` (`descartadas/F5_11_descartada_topico_up.png`). Los comandos de campo quedaron en `F5_11a_campo_disparo_sol9.png`.
+  - Segundo intento: con la #9 aún abierta, el disparo de las 22:28:05.642 **no** creó solicitud (antirrepetición correcta).
+  - Tercer intento: #9 en Reparado; presión 880 a las **22:29:06.794 UTC** → `planta/erp/solicitud {"id":10,"equipo":"B-101","motivo":"R1 sobrepresión 8.6 bar (880 cuentas)","prioridad":"3","ts":"2026-12-15T22:29:17.407Z"}` (**10,6 s**). Rearme a las 22:29:22.822. Captura `F5_11_mqtt_erp_solicitud.png`.
+- Estado de Odoo al cerrar: **#10 (B-101) abierta**; #1–#9 en Reparado.
+- Se detuvieron todas las pilas (`docker compose stop`).
+
 ### Pendiente
-- F5_11: captura de la ventana `mosquitto_sub planta/erp/solicitud` con el mensaje de la #8.
 - Decodificador: devolver `{}` si la trama llega vacía (opcional) o explicarlo en el informe.
 - F2_03 (opcional): atributos de Presion mostrando DataType y AccessLevel.
 - F6: dibujar la pirámide CIM (Fig. PF.3) a partir de la Tabla PF.8 y preparar la pregunta oral.
-- Cerrar la #8 antes de la demostración, para que el docente vea la creación.
-- Guía para Claudia (usará otras Heltec y otro gateway).
+- Cerrar la #10 antes de la demostración, para que el docente vea la creación.
 - Ignition (opcional).
 - La AppKey de la Heltec 1 se escribió en el chat el 2026-12-11. Generar una nueva antes de la entrega.
 - Grabar el firmware nuevo en la Heltec 2 cuando se use (ya compila).

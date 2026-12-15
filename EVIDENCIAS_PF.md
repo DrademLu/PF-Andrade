@@ -52,7 +52,7 @@ Estado: ✔ hecho · ◐ en parte · ☐ pendiente.
 
 | # | Captura | Qué debe verse | Estado |
 |---|---|---|---|
-| F3_01 | ChirpStack → *Gateways* | `30AEA4FFFE50578C` en línea (*last seen* reciente) | ◐ `F3_01.png` dice *Online* pero *Last seen* 13:13:10; recargar y repetir |
+| F3_01 | ChirpStack → *Gateways* | `30AEA4FFFE50578C` en línea (*last seen* reciente) | ✔ `F3_01_gateway_online.png` (la de *last seen* antiguo es `F3_01b_lastseen_antiguo.png`) |
 | F3_02 | ChirpStack → `luis-heltec1` → *Events* | `join` y `up` con FCnt creciente y el `object` desplegado | ✔ `F3_02_chirpstack_events_fcnt3.png`: join 15:26:45 local (DevAddr 0077295e), up FCnt 0–3, FCnt 3 desplegado |
 | F3_03 | Monitor serie de la Heltec | Línea `TX,…` con el mismo hex/valores que el `object` | ✔ `F3_03_monitor_serie_fcnt3.png`: `TX,3,…` 24.0 °C, 57.8 %, `1000F002426B21A303` |
 | F3_04 | `docker exec tab-broker mosquitto_sub -h localhost -t 'application/+/device/+/event/up' -v` | El mismo uplink en el broker | ✔ `F3_04_mosquitto_sub_fcnt3.png`: FCnt 3, `EADwAkJrIaMD`, mismo `object` |
@@ -84,7 +84,7 @@ Estado: ✔ hecho · ◐ en parte · ☐ pendiente.
 | F5_08 | R2 (tanque): sostener | #6 abierta y 20 uplinks con alarma sin duplicado; el tablero dice «no se duplica» | ✔ `F5_08_tablero_tanque_no_duplica.png` (17:25 UTC) |
 | F5_09 | R2: cerrar y repetir | #7 · TR-01 · prioridad 2 (17:23:16 UTC) | ✔ `F5_09_tanque_sol7.png` |
 | F5_10 | Tablero con la alarma del tanque | Nivel 95 %, «⚠ nivel», #7 | ✔ `F5_10_tablero_tanque_alarma.png` |
-| F5_11 | `mosquitto_sub -t planta/erp/solicitud` | Un mensaje por creación (#4, #5, #7 y #8 medidos) | ◐ #8 a las 21:23:32 UTC en la ventana «F5_11 planta/erp/solicitud»; falta guardar la captura de esa ventana. Complementos: `F5_12_odoo_B101_una_abierta.png` (B-101 con 1 solicitud abierta) y `F5_13_tablero_creada_8.png` («creada la solicitud #8») |
+| F5_11 | `mosquitto_sub -t planta/erp/solicitud` | Un mensaje por creación (#4, #5, #7, #8, #9 y #10 medidos) | ✔ `F5_11_mqtt_erp_solicitud.png`: `{"id":10,…,"ts":"2026-12-15T22:29:17.407Z"}`, 10,6 s tras el disparo (880 a las 22:29:06.794 UTC). Complementos: `F5_11a_campo_disparo_sol9.png`, `F5_12_odoo_B101_una_abierta.png` y `F5_13_tablero_creada_8.png` |
 
 ## F6 · Cierre
 *Rúbrica: desconectar el Ethernet del PLC: aviso en el tablero y bomba protegida. Tablas PF.7 y PF.8 completas. Pirámide CIM definitiva. Pregunta oral sobre un elemento.*
@@ -95,8 +95,8 @@ Estado: ✔ hecho · ◐ en parte · ☐ pendiente.
 | F6_01 | Tablero durante el corte | EB-01 «SIN DATOS» | ✔ |
 | F6_02 | Tablero tras la reconexión, **antes del rearme** | Alarma de sobrepresión activa y bomba parada | ✔ `F6_02_reconexion_bomba_protegida.png` (18:01:20 UTC); `F6_02b_tras_rearme.png` muestra el estado posterior |
 | F6_03 | `F6_prueba_corte_scada_4.txt` (y `_2`, `_3`) | Durante el corte, el PLC dispara y para la bomba; Node-RED publica el disparo al reconectar (18:01:07 UTC) | ✔ |
-| F6_04 | Tabla PF.7 (bomba y tanque) | Un mismo valor seguido por todos los eslabones con la hora | ☐ (los datos ya existen en la bitácora) |
-| F6_05 | Tabla PF.8 y pirámide CIM | IP, puerto y protocolo de cada frontera; IEC 62264-1 | ☐ |
+| F6_04 | Tabla PF.7 (bomba y tanque) | Un mismo valor seguido por todos los eslabones con la hora | ✔ `TABLAS_PF.md` (bomba 400/800, tanque FCnt 35, Odoo y fallos) |
+| F6_05 | Tabla PF.8 y pirámide CIM | IP, puerto y protocolo de cada frontera; IEC 62264-1 | ◐ tabla en `TABLAS_PF.md`; falta el dibujo (Fig. PF.3) |
 | F6_06 | Ensayo de la demostración | Recorrido completo F0–F6 hecho una vez | ☐ |
 
 ## Tráfico (G) y seguridad (H)
