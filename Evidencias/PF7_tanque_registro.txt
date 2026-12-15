@@ -108,3 +108,53 @@
 22:11:15.042 UTC  NODE-RED  planta/lorawan/nivel 51.4
 22:11:15.042 UTC  NODE-RED  planta/lorawan/alarma {"temperatura":false,"nivel":false}
 22:11:15.042 UTC  NODE-RED  planta/lorawan/calidad {"rssi":-26,"snr":10.2,"sf":10,"fcnt":44,"dispositivo":"luis-heltec1","ts_nodo":"2026-12-15T22:11:14.000Z"}
+22:11:54.472 UTC  CHIRPSTACK fCnt=45 data=EADnAgRrIbsp object={temp=23.1, nivel=51.6, alarma_temp=False, alarma_nivel=False, ts_iso=2026-12-15T22:11:53.000Z} rssi=-26 snr=13.0
+22:11:54.474 UTC  NODE-RED  planta/lorawan/temperatura 23.1
+22:11:54.521 UTC  NODE-RED  planta/lorawan/nivel 51.6
+22:11:54.521 UTC  NODE-RED  planta/lorawan/alarma {"temperatura":false,"nivel":false}
+22:11:54.521 UTC  NODE-RED  planta/lorawan/calidad {"rssi":-26,"snr":13,"sf":10,"fcnt":45,"dispositivo":"luis-heltec1","ts_nodo":"2026-12-15T22:11:53.000Z"}
+22:12:33.893 UTC  CHIRPSTACK fCnt=46 data=EADpAf5rIbtR object={temp=23.3, nivel=51.0, alarma_temp=False, alarma_nivel=False, ts_iso=2026-12-15T22:12:33.000Z} rssi=-26 snr=10.5
+22:12:33.894 UTC  NODE-RED  planta/lorawan/temperatura 23.3
+22:12:33.894 UTC  NODE-RED  planta/lorawan/nivel 51
+22:12:33.894 UTC  NODE-RED  planta/lorawan/alarma {"temperatura":false,"nivel":false}
+22:12:33.895 UTC  NODE-RED  planta/lorawan/calidad {"rssi":-26,"snr":10.5,"sf":10,"fcnt":46,"dispositivo":"luis-heltec1","ts_nodo":"2026-12-15T22:12:33.000Z"}
+22:13:13.313 UTC  CHIRPSTACK fCnt=47 data=EADhAgJrIbt4 object={temp=22.5, nivel=51.4, alarma_temp=False, alarma_nivel=False, ts_iso=2026-12-15T22:13:12.000Z} rssi=-26 snr=9.8
+22:13:13.315 UTC  NODE-RED  planta/lorawan/temperatura 22.5
+22:13:13.357 UTC  NODE-RED  planta/lorawan/nivel 51.4
+22:13:13.358 UTC  NODE-RED  planta/lorawan/alarma {"temperatura":false,"nivel":false}
+22:13:13.358 UTC  NODE-RED  planta/lorawan/calidad {"rssi":-26,"snr":9.8,"sf":10,"fcnt":47,"dispositivo":"luis-heltec1","ts_nodo":"2026-12-15T22:13:12.000Z"}
+22:13:52.735 UTC  CHIRPSTACK fCnt=48 data=EADeAgVrIbug object={temp=22.2, nivel=51.7, alarma_temp=False, alarma_nivel=False, ts_iso=2026-12-15T22:13:52.000Z} rssi=-28 snr=12.2
+22:13:52.736 UTC  NODE-RED  planta/lorawan/temperatura 22.2
+22:13:52.780 UTC  NODE-RED  planta/lorawan/nivel 51.7
+22:13:52.780 UTC  NODE-RED  planta/lorawan/alarma {"temperatura":false,"nivel":false}
+22:13:52.781 UTC  NODE-RED  planta/lorawan/calidad {"rssi":-28,"snr":12.2,"sf":10,"fcnt":48,"dispositivo":"luis-heltec1","ts_nodo":"2026-12-15T22:13:52.000Z"}
+22:14:32.165 UTC  CHIRPSTACK fCnt=49 data=EADfAhBrIbvH object={temp=22.3, nivel=52.8, alarma_temp=False, alarma_nivel=False, ts_iso=2026-12-15T22:14:31.000Z} rssi=-37 snr=13.8
+22:14:32.166 UTC  NODE-RED  planta/lorawan/temperatura 22.3
+22:14:32.166 UTC  NODE-RED  planta/lorawan/nivel 52.8
+22:14:32.167 UTC  NODE-RED  planta/lorawan/alarma {"temperatura":false,"nivel":false}
+22:14:32.167 UTC  NODE-RED  planta/lorawan/calidad {"rssi":-37,"snr":13.8,"sf":10,"fcnt":49,"dispositivo":"luis-heltec1","ts_nodo":"2026-12-15T22:14:31.000Z"}
+22:15:11.588 UTC  CHIRPSTACK fCnt=50 data=EADYAhhrIbvu object={temp=21.6, nivel=53.6, alarma_temp=False, alarma_nivel=False, ts_iso=2026-12-15T22:15:10.000Z} rssi=-37 snr=13.5
+22:15:11.589 UTC  NODE-RED  planta/lorawan/temperatura 21.6
+22:15:11.632 UTC  NODE-RED  planta/lorawan/nivel 53.6
+22:15:11.633 UTC  NODE-RED  planta/lorawan/alarma {"temperatura":false,"nivel":false}
+22:15:11.633 UTC  NODE-RED  planta/lorawan/calidad {"rssi":-37,"snr":13.5,"sf":10,"fcnt":50,"dispositivo":"luis-heltec1","ts_nodo":"2026-12-15T22:15:10.000Z"}
+22:15:51.018 UTC  CHIRPSTACK fCnt=51 data=EADWAiJrIbwW object={temp=21.4, nivel=54.6, alarma_temp=False, alarma_nivel=False, ts_iso=2026-12-15T22:15:50.000Z} rssi=-37 snr=13.8
+22:15:51.019 UTC  NODE-RED  planta/lorawan/temperatura 21.4
+22:15:51.062 UTC  NODE-RED  planta/lorawan/nivel 54.6
+22:15:51.063 UTC  NODE-RED  planta/lorawan/alarma {"temperatura":false,"nivel":false}
+22:15:51.063 UTC  NODE-RED  planta/lorawan/calidad {"rssi":-37,"snr":13.8,"sf":10,"fcnt":51,"dispositivo":"luis-heltec1","ts_nodo":"2026-12-15T22:15:50.000Z"}
+22:16:30.434 UTC  CHIRPSTACK fCnt=52 data=EADXAiBrIbw9 object={temp=21.5, nivel=54.4, alarma_temp=False, alarma_nivel=False, ts_iso=2026-12-15T22:16:29.000Z} rssi=-37 snr=13.8
+22:16:30.435 UTC  NODE-RED  planta/lorawan/temperatura 21.5
+22:16:30.435 UTC  NODE-RED  planta/lorawan/nivel 54.4
+22:16:30.436 UTC  NODE-RED  planta/lorawan/alarma {"temperatura":false,"nivel":false}
+22:16:30.437 UTC  NODE-RED  planta/lorawan/calidad {"rssi":-37,"snr":13.8,"sf":10,"fcnt":52,"dispositivo":"luis-heltec1","ts_nodo":"2026-12-15T22:16:29.000Z"}
+22:17:09.862 UTC  CHIRPSTACK fCnt=53 data=EADcAh9rIbxl object={temp=22.0, nivel=54.3, alarma_temp=False, alarma_nivel=False, ts_iso=2026-12-15T22:17:09.000Z} rssi=-36 snr=13.2
+22:17:09.863 UTC  NODE-RED  planta/lorawan/temperatura 22
+22:17:09.907 UTC  NODE-RED  planta/lorawan/nivel 54.3
+22:17:09.907 UTC  NODE-RED  planta/lorawan/alarma {"temperatura":false,"nivel":false}
+22:17:09.908 UTC  NODE-RED  planta/lorawan/calidad {"rssi":-36,"snr":13.2,"sf":10,"fcnt":53,"dispositivo":"luis-heltec1","ts_nodo":"2026-12-15T22:17:09.000Z"}
+22:17:49.286 UTC  CHIRPSTACK fCnt=54 data=EADYAiZrIbyM object={temp=21.6, nivel=55.0, alarma_temp=False, alarma_nivel=False, ts_iso=2026-12-15T22:17:48.000Z} rssi=-39 snr=11.2
+22:17:49.286 UTC  NODE-RED  planta/lorawan/temperatura 21.6
+22:17:49.329 UTC  NODE-RED  planta/lorawan/nivel 55
+22:17:49.329 UTC  NODE-RED  planta/lorawan/alarma {"temperatura":false,"nivel":false}
+22:17:49.330 UTC  NODE-RED  planta/lorawan/calidad {"rssi":-39,"snr":11.2,"sf":10,"fcnt":54,"dispositivo":"luis-heltec1","ts_nodo":"2026-12-15T22:17:48.000Z"}

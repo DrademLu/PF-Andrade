@@ -1,117 +1,109 @@
-# Proyecto final PF: guía desde cero
+# Proyecto final PF: guía para reproducirlo (ot-lab + LoRaWAN real)
 
-**Del campo al ERP: Modbus TCP, OPC UA, LoRaWAN, Node-RED y Odoo** (variante presencial, `ii-pf-presencial-v1.pdf`)
+**Para:** Claudia Estefanía Padilla Guamán, que hace su PF individual con sus propias Heltec, su propio gateway y su propio Odoo.
 
-Esta guía parte de un PC con Windows en el que todavía no hay nada instalado y termina en la defensa. Los pasos (F0–F6, Paso N) siguen la numeración del enunciado. El código está en este repositorio y ya se probó en el banco virtual 3D; lo que queda es reproducirlo en tu PC y en el banco físico.
+Esta guía explica cómo montar el PF sobre los contenedores del ot-lab (Taller 5) con un enlace LoRaWAN real, y qué evidencias sacar en cada fase de la rúbrica «Verificación del Proyecto». Los scripts están en este repositorio. **Todos los identificadores son tuyos:** DevEUI, AppKey, gateway EUI, nombres de dispositivo, IP del PC y credenciales de Odoo. No copies los de otra persona ni sus capturas.
 
-> **Modalidad.** El enunciado dice «en parejas» (pág. 1) y la rúbrica pide un repositorio «de ambos integrantes». Si el docente lo confirma como **individual**, mira el recuadro ⚑ de cada fase: cambian el nombre del dispositivo, la AppKey, los autores y el repositorio.
+> **Reglas que el docente revisa**
+> - **Mediciones propias.** El informe se basa solo en lo que tú ejecutes y midas. Un PF «sin verificación experimental» tiene cero. No copies valores de otro informe ni del banco virtual.
+> - **Autoría.** Los scripts de este repositorio los escribió Luis Andrade. Si los usas, decláralo en el informe («código adaptado de…») y pon tus cambios con tu nombre.
+> - **Secretos.** La AppKey, la contraseña de Odoo y la contraseña Wi-Fi del LoPy4 **no** van a git, a capturas ni al informe. No captures con Wireshark el tráfico al puerto 8069 (lleva la contraseña de Odoo).
+> - **No tocar** la pasarela «TTS» del laboratorio (`40D63CFFFE8411DB`), que es del docente, ni los equipos de otros bancos.
 
 ---
 
-## 0. El sistema en una figura
+## 0. El sistema
+
+La planta tiene dos caminos de datos que terminan en Odoo.
 
 ```
-CONTROL (cable)   P1 ─A0─► Controllino Mega ─Modbus TCP 502─► opcua-py ─OPC UA 4840─► Node-RED ─JSON-RPC 8069─► Odoo
-MONITOREO (radio) P2 ─I0.7─► ESP32 PLC 14 + RN2903 ─LoRaWAN─► HT-M7603 ─UDP 1700─► ChirpStack ─MQTT 1883─► Node-RED
-                                                        └─ o bien: gateway LoPy4 de un canal, por Wi-Fi del campus (§5.4)
+CABLE  modbus-sim :5020 ─Modbus─► OpenPLC :502 ─Modbus─► opcua-py :4840 ─OPC UA─► Node-RED :1880 ─JSON-RPC─► Odoo :8069
+RADIO  Heltec V3 ─LoRaWAN─► gateway (LoPy4 de 1 canal u 8 canales) ─UDP 1700─► ChirpStack ─MQTT 1883─► tab-broker ─► Node-RED
 ```
 
-| Fase | Qué se hace | Horas (enunciado) |
+| Nivel (IEC 62264-1) | Elemento | Dirección (red `ot-lab_ot-lab`) |
 |---|---|---|
-| F0 | Instalar y arrancar el entorno | 3 |
-| F1 | Controllino: servidor Modbus TCP y protección local | 4 |
-| F2 | Pasarela Modbus → OPC UA y validación con UaExpert | 3 |
-| F3 | Nodo del tanque por LoRaWAN hasta el broker | 5 |
-| F4 | Node-RED: tablero único con dos pestañas | 3 |
-| F5 | Odoo: solicitud automática sin duplicados | 4 |
-| F6 | Prueba extremo a extremo, tablas, pirámide e informe | 5 |
+| 0 · Campo | `modbus-sim`: transmisor de presión y pulsadores de la estación de bombeo EB-01 | 172.28.0.30:5020 |
+| 0 · Campo | Nodo Heltec V3 del tanque TR-01 (temperatura y nivel) | radio |
+| 1 · Control | `openplc`: lógica ST de la bomba y protección | 172.28.0.10:502 (web :8080) |
+| 2 · Supervisión | `opcua-py` (pasarela Modbus → OPC UA) | 172.28.0.21:4840/lab/ |
+| 2 · Supervisión | Gateway LoRaWAN + ChirpStack (pila l10) + `tab-broker` | UDP 1700 · :8089 · 192.168.1.50:1883 |
+| 2/3 · SCADA y reglas | Node-RED (pestañas «Supervisión» y «Gestión», tablero `/ui`) | 172.28.0.52 / 192.168.1.203:1880 |
+| 4 · ERP | Odoo 17 (Mantenimiento) | :8069 |
 
-**Hitos:**
-- Hito 1: F0–F2.
-- Hito 2: F3–F4.
-- Hito 3: F5–F6 y la validación final.
-
-El docente firma cada fase en la hoja PF.9. **Sin esas firmas, el proyecto no se considera entregado.**
+**Contrato de datos** (no lo cambies: el docente comprueba estos nombres).
+- OpenPLC, holding registers base 0: 0 = presión (0–1023), 1 = bomba en marcha, 4 = orden de la bomba (FC6), 5 = alarma.
+- OPC UA: `ns=2;s=Bombeo.Presion|BombaMarcha|Bomba|Alarma`, UInt16, solo lectura.
+- Protección: disparo por encima de **818** cuentas; rearme con el pulsador de rearme y presión por debajo de **716**.
+- Trama LoRaWAN: 9 B en FPort 1 (versión y bits de alarma, temperatura ×10, nivel ×10, hora Unix, big-endian). Alarmas: temperatura fuera de [5, 30] °C, nivel fuera de [20, 90] %.
+- MQTT: `planta/bombeo/{presion,bomba,alarma}`, `planta/lorawan/{temperatura,nivel,alarma,calidad}`, `planta/erp/solicitud`.
+- Odoo, `maintenance.request`:
+  - **R1:** alarma de la bomba sostenida más de 10 s → solicitud sobre B-101, prioridad '3'.
+  - **R2:** uplink con alarma → solicitud sobre TR-01, prioridad '2'.
+  - Antes de crear, `search_count` con `[['equipment_id','=',id],['stage_id.done','=',False]]`: si ya hay una abierta, no se duplica.
 
 ---
 
-## 1. Instalación desde cero (una sola vez)
+## 1. Instalación (una sola vez)
 
 ### 1.1 Programas
-| Programa | Para qué | Notas |
-|---|---|---|
-| **Docker Desktop** (con WSL 2) | Todos los servidores | 16 GB de RAM recomendados y unos **30 GB libres** |
-| **Git** | Clonar los entornos y el repositorio | |
-| **Python 3** | Script de Odoo (`odoo/odoo_setup.py`) | No necesita librerías extra |
-| **Arduino IDE 2** | Cargar el Controllino y el PLC 14 | Ver 1.2 |
-| **UaExpert** | Cliente OPC UA (F2) | Cuenta gratuita de Unified Automation; alternativa: Prosys OPC UA Browser |
-| **mbpoll** | Leer y escribir Modbus TCP (F1) | |
-| **Wireshark** | Captura Modbus TCP (F1, Paso 10) | |
+| Programa | Para qué |
+|---|---|
+| Docker Desktop (WSL 2) | Todos los servidores. Unos 30 GB libres. |
+| Git y Python 3 | Repositorios y scripts (`pip install pyserial` para la consola de la Heltec) |
+| Arduino IDE 2 | Firmware de la Heltec: placa `esp32:esp32:heltec_wifi_lora_32_V3`, librería **RadioLib** |
+| UaExpert | Cliente OPC UA (F2) |
+| Wireshark | Capturas de tráfico (G) |
 
-### 1.2 Arduino IDE: placas y librerías
-1. *Preferences → Additional boards manager URLs*: añadir estas dos direcciones.
-   - `https://apps.industrialshields.com/main/arduino/boards/package_industrialshields_index.json`
-   - `https://raw.githubusercontent.com/CONTROLLINO-PLC/CONTROLLINO_Library/master/Boards/package_ControllinoHardware_index.json`
-2. *Boards Manager*: instalar **industrialshields-esp32** (probado con la 2.7.1) y **CONTROLLINO_Boards**.
-3. *Library Manager*: instalar **CONTROLLINO**, **Ethernet** y **RTClib** (Adafruit, con sus dependencias).
-   - En el PLC 14 se usa **RTClib**, no `<RTC.h>`. En Windows, `RTC.h` choca con el `rtc.h` del SDK.
-
-### 1.3 Entornos de Docker
-En una carpeta de trabajo, abrir PowerShell:
+### 1.2 Repositorios
 ```powershell
 git clone https://github.com/Pbarbecho/ot-lab
 git clone https://github.com/jeanaucapina/Practicas-Banco-Deet
-git clone <URL de este repositorio> PF        # o descargarlo en ZIP
+git clone <URL de este repositorio> PF
 ```
-Si ya tienes el ot-lab o el banco de los talleres, actualízalos con `git pull`. El Explorador OPC UA (puerto 8600) solo viene en las versiones nuevas del ot-lab.
 
-### 1.4 Arreglos obligatorios del entorno
-Al montar el entorno aparecieron tres averías que **no son nuestras**. Sin estos arreglos, las fases F2 y F3 fallan.
-
-**(a) Explorador OPC UA del ot-lab.** Con origen «pasarela Modbus» tiene dos errores:
-- con tipo **UInt16**, que es el que exige la Tabla PF.2, opcua-py se cae al arrancar (`TypeError: ... __round__`);
-- si el PLC deja de responder, por ejemplo en el fallo provocado, opcua-py se reinicia en bucle.
-
-Para arreglarlo:
+### 1.3 Arreglos del entorno (sin ellos, F2 y F3 fallan)
+**(a) Pasarela OPC UA del ot-lab.** Con UInt16 desde Modbus, o cuando el PLC deja de responder, el opcua-py generado se cae.
 ```powershell
 cd ot-lab
 git apply ..\PF\parches\ot-lab_generator_modbus.patch
 ```
-Decláralo en el informe, en Observaciones.
+**(b) ChirpStack l10 no crea sus tablas** (el initdb tiene saltos de línea CRLF). Se arregla tras arrancar la pila (§2.3).
 
-**(b) ChirpStack del banco (pila l10): la base de datos no se crea.** El script `initdb` llega de git con saltos de línea de Windows. El arreglo se hace después de arrancar la pila (ver 2.4).
-
-**(c) La pila l10 no recibe la pasarela física.** Hay que publicar el UDP 1700 en el PC (ver 2.4) y abrirlo en el cortafuegos de Windows. En PowerShell como administrador:
+**(c) La pila l10 no publica el UDP 1700.** Se copia el override (§2.3) y se abre el puerto en el cortafuegos (PowerShell como administrador):
 ```powershell
 New-NetFirewallRule -DisplayName "LoRaWAN UDP 1700" -Direction Inbound -Protocol UDP -LocalPort 1700 -Action Allow
 ```
+Declara los tres arreglos en el informe (Observaciones).
 
 ---
 
-## 2. F0 · Arranque del entorno (Pasos 1-4)
+## 2. F0 · Arranque del entorno
 
-### 2.1 Red del banco físico
-- Adaptador **USB-Ethernet del PC: 192.168.10.1/24**, conectado al switch del tablero. Internet sigue por Wi-Fi.
-- Controllino en **192.168.10.11**. Pasarela HT-M7603 en **192.168.10.70**, **por cable** al switch; ya no por su propia Wi-Fi, como en la L10.
-- Si tienes arrancados el `nodered` y el `mosquitto_broker` de la práctica de MQTT (red `planta_net`), elimínalos: ocupan la subred del ot-lab.
-- Si tienes arrancado otro ChirpStack u otro Node-RED (por ejemplo, el de la L10), **apágalo**: chocan en los puertos 1700, 1880 y 1883.
-
-### 2.2 Banco virtual 3D (aporta el broker `tab-broker` y su red interna)
+### 2.1 Banco virtual (aporta `tab-broker` y la red `tab_lan`)
 ```powershell
 cd Practicas-Banco-Deet
 .\lab.ps1 navegador
 ```
-- **Nunca pulses «Preparar el tablero» en el portal**: borra las pilas de las prácticas.
-- Si la construcción de la imagen web (3D) falla, el resto sirve igual. Lo único imprescindible es que `tab-broker` esté arriba (`docker ps`).
+**Nunca pulses «Preparar el tablero» en el portal: borra las pilas.** Si tienes encendido otro ChirpStack, Node-RED o Mosquitto (por ejemplo, el de la L10), apágalo: chocan en los puertos 1700, 1880 y 1883.
 
-### 2.3 ot-lab (solo tres servicios)
-```powershell
-cd ot-lab
-docker compose up -d --build node-red opcua-py opcua-explorer
-```
-No arranques Ignition, FUXA, OpenPLC ni Conpot. El banco conecta solo el Node-RED del ot-lab a su red, con la IP 192.168.1.203. Si no lo hace, ejecuta `.\lab.ps1 otlab` en la carpeta del banco.
+### 2.2 ot-lab
+1. Copia el campo de la EB-01 sobre el del ot-lab (guarda el original):
+   ```powershell
+   cd ot-lab
+   Copy-Item modbus\server.json modbus\server.json.antes_pf
+   Copy-Item ..\PF\otlab\server.json modbus\server.json
+   ```
+   Ojo con un detalle de la imagen `oitc/modbus-server`: **la clave del JSON es la dirección + 1** (la clave «1» es el HR0).
+2. En `opcua/modelo.json` y en `opcua/server.py` cambia el host Modbus a **172.28.0.10** (OpenPLC). La referencia del objeto está en `PF/opcua/objeto_Bombeo.json`.
+3. Arranca:
+   ```powershell
+   docker compose up -d --build modbus-sim openplc opcua-py node-red opcua-explorer
+   ```
+   Conpot (`conpot`) y opc-plc solo hacen falta para las fases G y H.
+4. Si el Node-RED no queda en la red del banco (192.168.1.203), ejecuta `.\lab.ps1 otlab` en la carpeta del banco.
 
-### 2.4 ChirpStack propio (pila l10 del banco)
+### 2.3 ChirpStack (pila l10 del banco)
 ```powershell
 cd Practicas-Banco-Deet\tablero
 mkdir run\pc -Force
@@ -119,334 +111,263 @@ Copy-Item -Recurse practicas\L10\pc run\pc\L10
 Copy-Item ..\..\PF\parches\l10_docker-compose.override.yml run\pc\L10\docker-compose.override.yml
 cd run\pc\L10
 docker compose -p l10 up -d
-# arreglo (b): crear las extensiones que no creó el initdb y reiniciar
 docker exec l10-postgres psql -U chirpstack -d chirpstack -c "create extension if not exists pg_trgm; create extension if not exists hstore;"
 docker restart l10-chirpstack
 ```
-ChirpStack queda en http://localhost:8089, con el usuario y la contraseña por defecto de la guía del banco. Cámbialos si el PC sale de la red del laboratorio.
+ChirpStack queda en http://localhost:8089.
 
-> **Con el gateway LoPy4 (§5.4)** la región `us915_1` de esta pila tiene que estar limitada al canal 8 y sin ADR: ver `parches/l10_region_us915_1_canal_unico.md`. Para volver a la HT-M7603 se restaura el original (`region_us915_1.toml.orig_8canales`).
+### 2.4 Odoo 17 (pila l11)
+```powershell
+cd Practicas-Banco-Deet\tablero
+Copy-Item -Recurse practicas\L11\pc run\pc\L11
+cd run\pc\L11
+docker compose -p l11 up -d odoo
+```
+Odoo queda en http://localhost:8069. Si usas el Odoo del Ing. Galo, sirve igual.
 
-### 2.5 Odoo
-- El enunciado pide el entorno revisado en clase con el **Ing. Galo**. Si lo tienes, arráncalo tal como quedó en esa sesión.
-- Si no lo tienes, el banco trae un Odoo 17 (práctica L11):
-  ```powershell
-  cd Practicas-Banco-Deet\tablero
-  Copy-Item -Recurse practicas\L11\pc run\pc\L11
-  cd run\pc\L11
-  docker compose -p l11 up -d odoo        # la primera vez descarga ~1,5 GB
-  ```
-- En los dos casos, Odoo queda en http://localhost:8069.
+### 2.5 Contenedor auxiliar `campo-pf`
+Simula al operador de campo (mueve la presión y pulsa marcha, paro y rearme). Se crea una vez y se deja corriendo:
+```powershell
+docker run -d --name campo-pf --network ot-lab_ot-lab -v "<ruta>\PF\otlab:/w" python:3.12-slim sleep infinity
+docker exec campo-pf pip -q install pymodbus
+```
+Desde ahí: `docker exec campo-pf python /w/campo.py <orden>`. Las órdenes son `estado`, `presion <0-1023>`, `marcha`, `paro`, `rearme`, `rampa <desde> <hasta> <paso> <s>`, `plc` (lee HR 0–5 de OpenPLC) y `orden <0|1>` (FC6 al HR4).
 
-### 2.6 Verificación F0 (punto de verificación)
-- En Node-RED (http://localhost:1880), un nodo MQTT apuntado a `192.168.1.50:1883` debe quedar **«connected»**.
-- Una petición HTTP a `http://host.docker.internal:8069` debe devolver la página de Odoo.
-
-**Qué mostrar:**
-- `docker ps` con los contenedores;
-- ChirpStack y Odoo abiertos;
-- Node-RED conectado;
-- el **borrador de la pirámide** subido al repositorio. Es a mano, con una IP y un puerto en cada elemento (Actividades previas, punto 4).
-
----
-
-## 3. F1 · Controllino: Modbus TCP y protección (Pasos 5-10)
-
-**Firmware:** `firmware/Controllino_Bombeo/Controllino_Bombeo.ino`. Placa **CONTROLLINO MEGA**.
-
-| Reg. | Contenido | Acceso |
+### Evidencias F0
+| Id | Qué | Cómo |
 |---|---|---|
-| 0 | Presión: A0 crudo 0–1023 (P1, 0–10 bar) | lectura |
-| 1 | Bomba realmente en marcha (lectura de R0) | lectura |
-| 2 / 3 | Tramas recibidas / respondidas | lectura |
-| 4 | Orden de la bomba (relé R0) | **escritura FC6** |
-| 5 | Baliza de alarma (relé R1) | lectura |
-
-**Lógica de la bomba:**
-- I16 la pone en marcha, I17 la para e I18 rearma la alarma.
-- Si P1 supera **818** cuentas (8 bar), el PLC para la bomba y **enclava** la alarma (registro 5 y R1).
-- La alarma solo se libera con **I18 y con P1 por debajo de 716** (7 bar).
-- Mientras haya alarma, cualquier orden de marcha se ignora, venga de un pulsador o de la red.
-
-**La «trampa del esqueleto» ya está resuelta.** La lógica corre en cada ciclo, haya o no cliente conectado. El servidor Modbus está escrito a mano y no bloquea. Si se arranca el cable, la sesión muerta se sustituye por la nueva; sin eso, el PLC no volvía a aceptar conexiones.
-
-**Pasos:**
-1. Con la **fuente apagada**, conectar:
-   - P1 al cursor de A0, con los extremos como en la práctica de Modbus RTU; **el cursor nunca a +24 V**;
-   - I16, I17 e I18 a los pulsadores;
-   - el Ethernet al switch.
-2. Cargar el firmware y abrir el monitor serie a **9600** baudios. El comando `?` muestra la IP, la presión, la orden, R0 y la alarma.
-3. Comprobar con P1: el valor máximo tiene que **superar 818**. Si no llega, no se puede demostrar el disparo.
-4. Leer los registros 0 a 5 y mover P1:
-   ```
-   ping 192.168.10.11
-   mbpoll -m tcp -a 1 -r 1 -c 6 -t 4 192.168.10.11
-   ```
-   mbpoll cuenta desde 1: `-r 1` es el registro 0.
-5. Escribir la orden de marcha y **escuchar el relé** (antes, revisar qué carga tiene R0). Según la versión, mbpoll escribe con FC6 o con FC16; el firmware acepta las dos.
-   ```
-   mbpoll -m tcp -a 1 -r 5 -t 4 192.168.10.11 1
-   ```
-6. **Autonomía:** desconectar el Ethernet y repetir marcha, paro y disparo con P1. Todo debe seguir funcionando.
-7. **Wireshark** en el adaptador del banco, con el filtro `mbtcp`.
-
-**Qué mostrar:**
-- mbpoll cambiando con P1;
-- el clic del relé con la escritura;
-- el disparo sin red;
-- la captura de Wireshark.
-
-> ⚑ Si es individual: cambiar los autores en el encabezado del `.ino` (entregable 4).
+| F0_01 | Contenedores arriba | `docker ps --format "table {{.Names}}\t{{.Status}}"` |
+| F0_02 | Node-RED conectado al broker | Nodo MQTT «connected» contra 192.168.1.50 |
+| F0_03 | ChirpStack y Odoo abiertos | Las dos interfaces |
+| — | Borrador de la pirámide | A mano, con IP y puerto en cada elemento |
 
 ---
 
-## 4. F2 · OPC UA y UaExpert (Pasos 11-15)
+## 3. F1 · Nivel 0/1: OpenPLC y protección
 
-1. Comprobar que el parche de 1.4 (a) está aplicado.
-2. Abrir http://localhost:8600, pestaña **Editor**. Crear el objeto **`Bombeo`** con 4 variables **UInt16, solo lectura**. En todas, el origen es «pasarela Modbus» contra el equipo **192.168.10.11**, puerto 502, unidad 1, tabla holding registers.
+1. Abre http://localhost:8080 (usuario y contraseña por defecto `openplc`/`openplc`; cámbialos si quieres).
+2. **Slave Devices → Add:** nombre `EB01_campo`, TCP, IP 172.28.0.30, puerto 5020.
+   - Coils: start 0, size 2 → `%QX100.0` (bomba) y `%QX100.1` (baliza).
+   - Holding Registers – Read: start 0, size 4 → `%IW100–103` (presión, marcha, paro, rearme).
+   - Discrete inputs, input registers y HR – Write: 0.
+3. **Programs → Upload:** `PF/otlab/bombeo.st` → compilar («Compilation finished successfully») → **Start PLC**.
+   - Alternativa por script, desde la red del ot-lab: `docker exec campo-pf python /w/openplc_web.py add`, luego `upload /w/bombeo.st` y `start`. Mira la cabecera de `openplc_web.py`.
+4. **OpenPLC arranca detenido** cuando se reinicia su contenedor: pulsa Start PLC cada vez.
+5. Prueba la protección:
+   ```powershell
+   docker run --rm --network ot-lab_ot-lab -v "<ruta>\PF\otlab:/w" python:3.12-slim sh /w/prueba_proteccion.sh
+   ```
+   Se espera: marcha → bomba 1; presión 900 → bomba 0 y alarma 1; rearme con 750 → sigue la alarma; orden por FC6 con alarma → se ignora; presión 600 + rearme → alarma 0.
 
-   | Variable | Registro |
-   |---|---|
-   | `Presion` | 0 |
-   | `BombaMarcha` | 1 |
-   | `Bomba` | 4 |
-   | `Alarma` | 5 |
-
-   Es lo mismo que `opcua/objeto_Bombeo.json`. Pulsar **«Guardar y reiniciar opcua-py»**.
-3. En la pestaña **Cliente**, leer `Bombeo.Presion` mientras se mueve P1. Debe cambiar en menos de 2 s.
-   - Si no cambia, repetir mbpoll con opcua-py **detenido**: el Controllino atiende a un solo cliente a la vez.
-4. Conectar **UaExpert** a `opc.tcp://localhost:4840/lab/` (con la barra final), política None y usuario anónimo.
-   - Recorrer Root → Objects → Bombeo.
-   - En *Attributes*: NodeId `ns=2;s=Bombeo.Presion`, tipo UInt16 y acceso CurrentRead.
-   - Llevar las variables al *Data Access View*.
-5. **Paso 14:** escribir `Bombeo.Bomba` desde UaExpert. Esperado: **`BadNotWritable`** y el relé no se mueve. Esta pasarela solo sube datos.
-6. **Paso 15:** con la suscripción activa, desconectar el cable del Controllino. Esperado, según la prueba en el banco virtual:
-   - el valor **se congela** y el estado **sigue en Good**;
-   - la **SourceTimestamp deja de avanzar**, y es lo único que delata el fallo;
-   - alguna sesión puede expirar mientras dura el corte;
-   - al reconectar, se recupera en menos de 15 s.
-
-**Qué mostrar:** las **4 capturas** de UaExpert (árbol, atributos, Data Access View en Good cambiando con P1, y resultado de la escritura) y lo observado en el fallo provocado.
+### Evidencias F1
+| Id | Qué |
+|---|---|
+| F1_01 | `campo.py plc` antes y después de `campo.py presion <valor>` (HR 0–5 con la hora) |
+| F1_02 | Wireshark: FC3 hacia OpenPLC :502 y una escritura FC6 en HR4 (ver §9) |
+| F1_03 | Salida de `prueba_proteccion.sh` (disparo > 818, rearme < 716, orden ignorada con alarma) |
 
 ---
 
-## 5. F3 · Tanque por LoRaWAN (Pasos 16-22)
+## 4. F2 · OPC UA y UaExpert
 
-### 5.1 ChirpStack (http://localhost:8089)
-1. **Applications → Add:** `banco-l10`.
-2. **Device profiles → Add:** `us915-fsb2-banco`.
+1. UaExpert → *Add Server* → `opc.tcp://localhost:4840/lab/` (Security None).
+2. Arrastra `Bombeo.Presion`, `BombaMarcha`, `Bomba` y `Alarma` a la *Data Access View*.
+3. Escribe una presión con `campo.py presion 700` y anota la hora que imprime el script. Compárala con el *SourceTimestamp* de UaExpert: el retardo debería ser de décimas de segundo. Ten en cuenta que UaExpert muestra la hora local (UTC − 5).
+4. Intenta escribir en `Bombeo.Bomba`: debe dar **BadNotWritable**.
+5. Comprobación por script (opcional): `otlab/leer_opcua.py`.
 
-   | Campo | Valor |
-   |---|---|
-   | Region | US915 |
-   | **Region configuration** | **`us915_1`** (sub-banda 2; es lo que más falla) |
-   | **MAC version** | **LoRaWAN 1.0.2** (el RN2903 no soporta la 1.0.4 de las Heltec) |
-   | **Regional parameters revision** | **B** |
-   | Join | OTAA |
-   | Codec | *JavaScript functions*: pegar `chirpstack_decoder.js` (o `tablero/practicas/L10/pc/decodificador.js` del banco, que es equivalente) |
-
-3. **Gateways → Add:** el ID de la etiqueta de la HT-M7603 del banco. La del banco de Luis es `40D63CFFFE8113AD`; la otra HT-M7603 del laboratorio, la «TTS», es del docente y **no se toca**.
-4. **Devices → Add**, en `banco-l10` con el perfil anterior.
-   - *Name* en formato **nombre-apellido**.
-   - *DevEUI* = el del RN2903. El firmware lo imprime al arrancar («DevEUI para ChirpStack»). El del PLC del banco de Luis es `0004A30B0114531A`.
-   - En *OTAA keys*, **generar una AppKey** y copiarla.
-
-> ⚑ Si es individual o si se usa otro PLC: tu propio nombre de dispositivo, tu AppKey y tu `credenciales.h`. Un mismo DevEUI no puede estar en dos ChirpStack a la vez si los dos reciben de la misma pasarela.
-
-### 5.2 Firmware del nodo
-- **Archivo:** `firmware/Nodo_Tanque_TR01/Nodo_Tanque_TR01.ino`.
-- **Placa:** *14 IOS PLC Family*, *ESP32 PLC 14*, *v4*, **Extension module 1 = LoRa (America)**. Si falta esto último, el compilador da un `#error`.
-- **Credenciales:** copiar `credenciales.example.h` como **`credenciales.h`** y rellenar `APP_KEY_HEX`. Si `DEV_EUI_HEX` se deja vacío, se usa el EUI de fábrica. `credenciales.h` está en `.gitignore`: **nunca se sube**.
-- **Qué cambia respecto a la L10 (Paso 19):** el nodo **lee el nivel en I0.7** y **calcula él mismo** las alarmas (temperatura fuera de [5, 30] °C, nivel fuera de [20, 90] %). La trama de 9 B, el FPort 1 y el decodificador son los de la L10.
-- **Temperatura fija:** 22,0 °C, porque el banco solo tiene dos potenciómetros. **Hay que declararlo en el informe.** Con `temp 35` se fuerza la alarma de temperatura.
-- **Periodo:** 60 s más 0–10 s aleatorios. En el informe hay que declararlo y explicar por qué un nodo así no transmite continuamente: ciclo de trabajo del 1 %, uso justo y batería (Paso 22).
-- **Comandos serie** (115200 baudios): `?`, `tx`, `periodo <s>`, `modo exc`, `dr <0-3>`, `hora <unix>`, `temp <°C>`, `raw <cmd>`.
-
-### 5.3 En el banco
-1. **Atornillar la antena ANTES de energizar.** Sin antena, el RN2903 se destruye.
-2. Con la fuente apagada, conectar:
-   - P2 al cursor de I0.7, como en la práctica de Modbus TCP;
-   - el DS3231 al I2C.
-3. **Pasarela** (en su web):
-   - IP 192.168.10.70, US915, **canales 8–15 y 65**;
-   - servidor **192.168.10.1**, puertos 1700/1700;
-   - pulsar *Set Gateway*.
-
-   La pasarela debe aparecer «en línea» en menos de 1 minuto. Si no aparece, revisar `docker logs l10-gateway-bridge`:
-   - no llegan tramas: el problema es de red o de cortafuegos;
-   - llegan tramas: el problema es de región.
-4. Cargar el firmware y ejecutar `?` en el monitor serie. Revisar dos cosas:
-   - **Hora:** si dice `arranque`, el DS3231 no responde; en la L10 tampoco respondió. Sin hora válida, la *antigüedad* del tablero sale absurda. Hay dos salidas:
-     - revisar el cableado I2C;
-     - escribir `hora <unix>`, con el valor que da PowerShell `[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()`. Esta hora se pierde al reiniciar.
-   - **Escala de I0.7:** con P2 al máximo, el valor crudo debe ser cercano a 4095. Si ronda 2047, cambiar `ADC_MAX` a 2047.0.
-5. **Unión (Paso 20):**
-   - si no aparece ninguna trama en ChirpStack, el problema es de sub-banda o de pasarela;
-   - si la trama aparece y se rechaza, son las claves o el perfil.
-   - Si ChirpStack dice «DevNonce already used», pulsar *Flush OTAA device-nonces* en el dispositivo.
-6. **Paso 21:** seguir el dato en dos sitios.
-   - En ChirpStack: el objeto decodificado del ascendente.
-   - En el broker:
-     ```
-     docker exec tab-broker mosquitto_sub -h localhost -t 'application/+/device/+/event/up' -v
-     ```
-7. **Plan B (Paso 22):** si el RN2903 no se une, avisar al docente y usar una **Heltec V3** con tu firmware de la L10. La trama es la misma; declararlo en el informe.
-
-**Qué mostrar:**
-- la pasarela en línea;
-- los eventos join y up;
-- un ascendente con su objeto decodificado, igual a lo que imprime el monitor serie;
-- el mismo mensaje en `mosquitto_sub`.
-
-### 5.4 Gateway alternativo: LoPy4 de un canal
-Si no se usa la HT-M7603, el gateway puede ser un **Pycom LoPy4** con el firmware `lora_dashboard`. Lo que se sabe de él está en `BITACORA.md` (2026-12-11), y sus respaldos en `respaldos_lopy/`, que no van a git.
-
-**Qué es:**
-- Un gateway LoRaWAN de **un solo canal**: escucha **903,9 MHz (canal 8), SF10, 125 kHz** y transmite las bajadas por RX1 (923,3 MHz, SF10, 500 kHz).
-- Se conecta por **Wi-Fi** («Red abierta UCUENCA»), no por el switch 192.168.10.x, y reenvía con el protocolo UDP de Semtech a `<IP del PC>:1700`.
-- Gateway EUI **`30AEA4FFFE50578C`** (el de la MAC `30:ae:a4:50:57:8c`). Se registra en ChirpStack como cualquier gateway.
-
-**Puesta en marcha:**
-1. Ver la IP del PC en la Wi-Fi del campus (`ipconfig`). **Cambia con DHCP**: revisarla cada sesión.
-2. Apuntar el gateway al PC, por la consola serie (115200 baudios) o por su web (`https://<IP del LoPy>/`, sección «Servidor LoRaWAN»):
-   ```
-   lns <IP del PC>        # p. ej. lns 10.26.21.10
-   status                 # debe decir rx 903.900 MHz SF10 BW125 iq=0
-   ```
-   Si el modo de radio no es ese, se fija con `gw 903.9 10 125 0`.
-3. Región `us915_1` limitada al canal 8 y sin ADR (`parches/l10_region_us915_1_canal_unico.md`).
-4. En unos 30 s, `docker logs l10-gateway-bridge` debe mostrar `stats` del EUI `30aea4fffe50578c`.
-
-**Lo que cambia en el nodo:**
-- **Un solo canal y SF10.** El nodo TR-01 lo hace con `#define CANAL_UNICO 8`. Con las Heltec (RadioLib) no hace falta tocar canales: la máscara llega en el JoinAccept. La unión tarda unos minutos, porque solo ~1 de cada 9 intentos sale por el canal 8.
-- **Con SF10 caben solo 11 B.** Con la trama de 9 B y respuestas MAC pendientes, RadioLib da `-1124`. Los firmwares Heltec de la L10 ya envían una trama vacía en ese caso.
-- **Ventana RX:** con este gateway las Heltec necesitan `node->scanGuardA = 50;`; sin eso no oyen el JoinAccept (`-1116`).
-- **Periodo efectivo de ~39 s:** la regla del 1 % con 370 ms de tiempo en el aire. Declararlo en el informe (Paso 22).
-
-**Sin la red del campus (en casa):** cada LoPy4 levanta su propio punto de acceso `LoPy4-LoRa` en `https://192.168.4.1`; la contraseña se imprime por serie al arrancar. Desde ahí se cambia la Wi-Fi en «Configurar hotspot». Guarda **una sola** red: en la universidad hay que volver a poner «Red abierta UCUENCA», sin contraseña. Las dos placas usan el mismo nombre de red, así que mientras configuras una, deja la otra apagada.
-
-**Para el informe:** declarar que el gateway es de un canal, con firmware de terceros (el autor es probablemente Jean; el código fuente no está disponible), y que eso obliga a usar SF10 y un solo canal.
+### Evidencias F2
+| Id | Qué |
+|---|---|
+| F2_01 | Árbol Objects → Bombeo y *Data Access View* con las 4 variables, UInt16, Good |
+| F2_03 | *Attributes* de `Presion`: DataType UInt16, AccessLevel solo lectura y timestamps |
+| F2_04 | Valor tras escribirlo en el campo, con la hora, y el intento de escritura rechazado |
 
 ---
 
-## 6. F4 · Node-RED: tablero único (Pasos 23-28)
+## 5. F3 · Tanque por LoRaWAN
 
-1. En el Node-RED del ot-lab (http://localhost:1880), menú → *Manage palette* → instalar **node-red-contrib-opcua** y **node-red-dashboard**.
-2. Crear el archivo de credenciales de Odoo **fuera del repositorio**: `ot-lab\nodered-data\odoo_credenciales.json` con este contenido.
+### 5.1 ChirpStack
+1. **Gateways → Add:** el EUI de **tu** gateway.
+2. **Applications → Add:** por ejemplo `banco-l10`.
+3. **Device profiles → Add:** región US915, configuración **`us915_1`** (sub-banda 2), OTAA, **LoRaWAN 1.0.4** y *Regional parameters* RP002-1.0.3 para las Heltec con RadioLib. Codec: *JavaScript functions* con `PF/chirpstack_decoder.js`.
+4. **Devices → Add:** nombre en formato `nombre-apellido-heltec1`, el DevEUI que imprime tu Heltec y una AppKey generada por ti. Apúntala solo en tu firmware.
+
+### 5.2 Gateway: dos opciones
+- **Gateway de 8 canales** (HT-M7603 u otro): canales 8–15 y 65, servidor = IP de tu PC, puertos 1700/1700. Es lo normal y la unión es inmediata.
+- **Gateway LoPy4 de un canal** (firmware `lora_dashboard`):
+  - Escucha **903,9 MHz, SF10, 125 kHz** y reenvía a `<IP del PC>:1700`.
+  - Va por la **Wi-Fi del campus**, y la IP del PC cambia por DHCP. En cada sesión: `ipconfig` y, en la consola serie del LoPy4 (115200 baudios, DTR activo y RTS inactivo), `lns <IP del PC>` y luego `status`.
+  - En ChirpStack, limita la región `us915_1` a un solo canal y sin ADR: `PF/parches/l10_region_us915_1_canal_unico.md`.
+  - Las Heltec necesitan `node->scanGuardA = 50;` (si no, `-1116`: no oyen el JoinAccept). Ante `-1124` hay que enviar una trama vacía (con SF10 solo caben 11 B).
+  - La unión tarda varios intentos: la Heltec reparte los JoinRequest en 8 canales y el gateway oye uno solo.
+  - Periodo efectivo de unos 39 s por la regla del 1 % con SF10. Declara el gateway de un canal y sus límites en el informe.
+- Comprueba que llega algo con `docker logs l10-gateway-bridge`, y el join con `docker logs l10-chirpstack` (busca tu DevEUI).
+
+### 5.3 Firmware de la Heltec
+Usa tu firmware de la L10 (trama de 9 B, FPort 1). Para las pruebas de F5 conviene poder **forzar** la alarma por la consola serie. Añade esto a tu `.ino`:
+```cpp
+int32_t forzT = -1, forzN = -1;   // décimas; -1 = sin forzar
+
+// al final de leerMuestra(), tras calcular m.temp y m.niv:
+if (forzT >= 0) m.temp = forzT;
+if (forzN >= 0) m.niv  = forzN;
+
+// en el intérprete de comandos serie:
+if (c.startsWith("nivel ")) forzN = constrain(c.substring(6).toFloat() * 10, 0, 1000);
+else if (c.startsWith("temp ")) forzT = constrain(c.substring(5).toFloat() * 10, 0, 1000);
+else if (c == "libre") { forzT = -1; forzN = -1; }
+```
+Adáptalo a los nombres de tu código. `nivel 95` fuerza la alarma de nivel; `libre` vuelve a la lectura normal.
+
+**Consola sin reiniciar la placa.** Abrir o cerrar el Arduino IDE reinicia la Heltec (DTR/RTS), y tendría que volver a unirse. Para leer y enviar comandos sin reiniciarla:
+```powershell
+python PF\otlab\heltec_consola.py COM6 120                # escucha 120 s
+python PF\otlab\heltec_consola.py COM6 60 "nivel 95"      # envía tras el siguiente TX
+python PF\otlab\heltec_consola.py COM6 10 "libre" --ya    # envía enseguida
+```
+El script oculta las líneas que contienen la AppKey. Cambia COM6 por tu puerto.
+
+**Primer uplink tras arrancar:** lleva como hora los segundos desde el arranque, hasta que llega la hora de la red (DeviceTimeAns). La antigüedad de esa primera trama sale absurda; es normal.
+
+### Evidencias F3
+| Id | Qué |
+|---|---|
+| F3_01 | ChirpStack → Gateways: tu gateway en línea con *last seen* reciente (recarga antes de capturar) |
+| F3_02 | ChirpStack → tu dispositivo → *Events*: `join` y `up` con el objeto decodificado desplegado |
+| F3_03 | Monitor serie: la línea `TX,<fcnt>,…` con los mismos valores |
+| F3_04 | `docker exec tab-broker mosquitto_sub -h localhost -t 'application/+/device/+/event/up' -v` con el mismo FCnt |
+| F3_05 | (LoPy4) consola del gateway con el JoinRequest recibido y el JoinAccept enviado |
+
+**Las capturas F3_02, F3_03 y F3_04 deben ser del mismo FCnt.**
+
+---
+
+## 6. F4 · Node-RED (SCADA)
+
+1. http://localhost:1880 → *Manage palette* → instalar **node-red-contrib-opcua** y **node-red-dashboard**.
+2. Crea `ot-lab\nodered-data\odoo_credenciales.json` (fuera de git):
    ```json
-   {"db": "banco", "user": "<usuario de Odoo>", "password": "<contraseña de Odoo>"}
+   {"db": "<tu base>", "user": "<tu usuario>", "password": "<tu contraseña>"}
    ```
-3. Menú → *Import* → `nodered/flows.json` → *Deploy*. El flujo trae:
-   - **Pestaña «Supervisión» (Nivel 2):**
-     - suscripción OPC UA a `ns=2;s=Bombeo.*` en `opc.tcp://172.28.0.21:4840/lab/`. Desde el contenedor se usa la IP del contenedor opcua-py, **no `localhost`**.
-     - publicación en `planta/bombeo/presion|bomba|alarma`;
-     - el trío de la L10, Parte V: `application/+/device/+/event/up` → traducción → `planta/lorawan/temperatura|nivel|alarma|calidad`;
-     - la lectura periódica de `Bombeo.Presion` para la vigilancia (Paso 27);
-     - las antigüedades y el aviso «sin datos».
-   - **Pestaña «Gestión» (Nivel 3):** las reglas y la llamada a Odoo (F5).
-   - **Tablero en http://localhost:1880/ui, página «Planta»:** grupos «EB-01 Bombeo» y «TR-01 Tanque», cada uno con su antigüedad y su aviso «sin datos», más el grupo «Odoo · solicitudes».
-4. **Límites de «sin datos»** (hay que justificarlos en el informe):
-   - **Bomba, 5 s:** se lee cada 1 s, así que son 5 lecturas perdidas.
-   - **Tanque, 210 s:** con un periodo de 60 s más 10 s de jitter, es el tiempo de perder 2 tramas seguidas.
-   - Para cambiarlos, editar `nodered/generar_flows.py`, ejecutar `python generar_flows.py` y volver a importar.
-5. **Verificación:**
-   - mover P1 cambia la presión del tablero;
-   - cada ascendente cambia el nivel;
-   - las antigüedades vuelven a 0 con cada dato;
-   - al desconectar el Controllino aparece «⛔ SIN DATOS» a los ~5 s, **aunque OPC UA siga en Good**.
+3. En `PF/nodered/generar_flows.py` ajusta los ids de tus equipos de Odoo (§7) y los límites de «sin datos». Luego:
+   ```powershell
+   cd PF\nodered
+   python generar_flows.py
+   python desplegar_flows.py      # o Menú → Import → flows.json → Deploy
+   ```
+   **No edites `flows.json` a mano:** se regenera desde el `.py`.
+4. Desde el contenedor, los servicios se llaman por IP, nunca `localhost`: OPC UA `opc.tcp://172.28.0.21:4840/lab/`, Odoo `http://host.docker.internal:8069` y el broker `192.168.1.50`.
+5. **Límites de «sin datos»** (justifícalos en el informe): bomba 5 s (lectura cada 1 s); tanque unos 210 s, es decir, varias tramas perdidas con tu periodo real. Mide tu periodo y ajústalo.
+6. El tablero está en http://localhost:1880/ui. El gauge del navegador no se redibuja si la ventana no tiene el foco: haz clic en ella antes de capturar.
 
-**Qué mostrar:**
-- el tablero con los dos caminos y sus antigüedades;
-- las dos pestañas;
-- los tópicos vistos con este comando:
-  ```
-  docker exec tab-broker mosquitto_sub -h localhost -t 'planta/#' -v
-  ```
+### Evidencias F4
+| Id | Qué |
+|---|---|
+| F4_01 / F4_02 | Pestañas «Supervisión» y «Gestión» |
+| F4_03 | `docker exec tab-broker mosquitto_sub -h localhost -t 'planta/#' -v` con `planta/bombeo/*` **y** `planta/lorawan/*` |
+| F4_04–06 | Tablero: TR-01 y EB-01 con su antigüedad, que vuelve a ~0 con cada dato |
+| F4_07 | EB-01 en «SIN DATOS» sin enlace (por ejemplo, durante la prueba de F6) |
+| F4_08 | TR-01 en «SIN DATOS» con la Heltec apagada. Anota la hora del último uplink y la del apagado. |
+| F4_09 | Flujos exportados (`F4_flujos_exportados.json`) |
 
 ---
 
-## 7. F5 · Odoo (Pasos 29-37)
+## 7. F5 · Odoo
 
-1. Ejecutar `python odoo\odoo_setup.py`. El script:
-   - pide el usuario y la contraseña de Odoo (y la contraseña maestra si tiene que crear la base);
-   - crea la base `banco` si no existe;
-   - instala **Mantenimiento**;
-   - crea **B-101 Bomba de impulsión** y **TR-01 Tanque de reserva**, e imprime sus **ids**.
-2. Si los ids no son **B-101 = 1 y TR-01 = 2**, cambiar `EQUIPO_B101` y `EQUIPO_TR01` en `generar_flows.py`, regenerar e importar de nuevo. Si usas el Odoo del Ing. Galo con otra base, cámbiala también en el JSON de credenciales.
-3. **Funcionamiento del flujo «Gestión».** Usa solo nodos de serie: `function` → `http request` → `function`, contra `http://host.docker.internal:8069/jsonrpc`.
-   - Hace `common.login` **una sola vez** y guarda el `uid` en el contexto del flujo.
-   - **Antirrepetición:** llama a `search_count` sobre `maintenance.request` con el dominio `[['equipment_id','=',id], ['stage_id.done','=',False]]`.
-   - Solo si la cuenta es 0, hace `create` con `name`, `equipment_id`, `maintenance_type='corrective'`, `priority` y `description` (Tabla PF.6).
-   - Publica un eco en `planta/erp/solicitud` y lo muestra en el tablero.
-4. **Reglas:**
-   - **R1:** `Bombeo.Alarma = 1` durante **más de 10 s** → solicitud sobre B-101 con **prioridad '3'** y la presión que la disparó.
-   - **R2:** un ascendente con alarma de temperatura o de nivel → solicitud sobre TR-01 con **prioridad '2'**.
-   - **Paso 33:** el botón de inyección «Paso 33: prueba» crea una solicitud de prueba.
-5. **Paso 36, ciclo completo.** Esto es lo que salió en el banco virtual:
+1. `python PF\odoo\odoo_setup.py`. Pide las credenciales al ejecutarse, instala Mantenimiento y crea **B-101 Bomba de impulsión** y **TR-01 Tanque de reserva**, e imprime sus ids. Si no son 1 y 2, cámbialos en `generar_flows.py` y vuelve a desplegar.
+2. **Antes de empezar, cierra (Reparado) las solicitudes viejas:** una abierta bloquea R1 o R2 por la antirrepetición. Es lo esperado, pero confunde.
+3. Para ver las solicitudes sin abrir Odoo:
+   ```powershell
+   docker run --rm -v "<ruta>\ot-lab\nodered-data:/data:ro" -v "<ruta>\PF\otlab:/w" python:3.12-slim python /w/odoo_solicitudes.py http://host.docker.internal:8069
+   ```
+4. Deja abierta en una terminal el eco de las solicitudes:
+   ```powershell
+   docker exec tab-broker mosquitto_sub -h localhost -t planta/erp/solicitud -v
+   ```
 
-   | Ensayo | Resultado |
-   |---|---|
-   | Forzar la alarma del tanque con P2 | Se crea una solicitud para TR-01 |
-   | Mantener la alarma varios ascendentes | No se crea otra («ya hay 1 abierta → no se duplica») |
-   | Disparar la protección con P1 | A los ~10 s se crea la de B-101 |
-   | Pasar la del tanque a «Repaired» y forzar la alarma de nuevo | Se crea una nueva |
+### Ensayos
+| Ensayo | Cómo | Resultado esperado |
+|---|---|---|
+| R1 | `campo.py presion 600`, `marcha`, `presion 880` | A los ~11 s, solicitud B-101, prioridad 3 |
+| R1 sin duplicar | Repetir el disparo con la solicitud abierta | No se crea otra |
+| R1 tras cerrar | Pasarla a Reparado y disparar de nuevo | Se crea una nueva |
+| R2 | `nivel 95` en la Heltec (o una alarma natural) | Solicitud TR-01, prioridad 2, en el siguiente uplink |
+| R2 sin duplicar | Dejar la alarma varios uplinks | El tablero dice «no se duplica» |
+| R2 tras cerrar | Pasarla a Reparado | Se crea una nueva en el siguiente uplink con alarma |
+| Rearme | `campo.py presion 600` y `rearme`; `libre` en la Heltec | Todo vuelve a la normalidad |
 
-**Qué mostrar:**
-- el tablero de Mantenimiento antes y después de cada ensayo;
-- una solicitud abierta con sus campos;
-- los mensajes de `planta/erp/solicitud`;
-- opcional: la petición JSON-RPC en Wireshark (Paso 37).
+### Evidencias F5
+- El tablero de Mantenimiento antes y después de cada ensayo (con el número de solicitud).
+- Una solicitud abierta con sus campos (equipo, prioridad, descripción).
+- El tablero de Node-RED con la alarma y el aviso «no se duplica».
+- **F5_11:** la terminal de `mosquitto_sub -t planta/erp/solicitud` con el mensaje `{"id":…,"equipo":…,"prioridad":…,"ts":…}` de cada creación y el reloj visible.
 
 ---
 
-## 8. F6 · Prueba extremo a extremo y cierre (Pasos 38-42)
+## 8. F6 · Prueba extremo a extremo y cierre
 
-- **Tabla PF.7:**
-  - **Bomba:** P1 en dos posiciones; anotar el valor en mbpoll, UaExpert y el tablero.
-  - **Tanque:** mover P2 y esperar un ascendente; anotar el valor en ChirpStack, `mosquitto_sub` y el tablero.
-  - **Odoo:** los ensayos de F5.
-- **Fallo provocado:**
-  1. Desconectar el Ethernet del Controllino. Anotar qué muestran UaExpert, el tablero y Odoo, y comprobar que la bomba **sigue protegida**.
-  2. Repetir apagando el nodo del tanque.
-- **Pirámide CIM definitiva (Tabla PF.8 y Fig. PF.3).** Una página con IP, puerto y protocolo en cada frontera, y una frase por nivel. Hay que citar **IEC 62264-1**. Con los valores de esta guía:
-  - **N0:** P1 (A0), P2 (I0.7), relés R0 y R1, pulsadores I16–I18.
-  - **N1:** Controllino 192.168.10.11:502 y ESP32 PLC 14 + RN2903.
-  - **N2:** opcua-py 172.28.0.21:4840, UaExpert, tablero en :1880/ui, tab-broker 192.168.1.50:1883, ChirpStack :8089 y la pasarela 192.168.10.70.
-  - **N3:** Node-RED, pestaña «Gestión».
-  - **N4:** Odoo :8069.
-- **Demostración (Tabla PF.11):** ensayarla entera al menos una vez. El docente puede pedir cualquier punto.
+### 8.1 Corte del enlace SCADA (la protección vive en el PLC)
+`PF/otlab/prueba_f6.ps1` arranca la bomba, desconecta opcua-py de la red, sube la presión a 900 durante el corte, lee el PLC, reconecta y rearma:
+```powershell
+powershell -ExecutionPolicy Bypass -File PF\otlab\prueba_f6.ps1 > F6_prueba_corte_scada.txt
+```
+Durante la prueba captura el tablero: antes del corte (EN MARCHA), durante el corte (EB-01 «SIN DATOS») y **tras la reconexión y antes del rearme** (alarma activa, bomba parada). Node-RED tarda unos 15 s en reconectar la sesión OPC UA; el script espera 45 s antes de rearmar.
 
----
+### 8.2 Tabla PF.7 (un mismo valor por todos los eslabones, con la hora)
+- **Bomba:** `PF/otlab/pf7_bomba.ps1 -Valores 400,800` escribe cada valor, lee el PLC y espera el mensaje MQTT, todo con la hora. Mientras tanto, captura UaExpert (*SourceTimestamp*) y el tablero.
+- **Tanque:** elige un FCnt y sigue ese uplink: línea `TX` del monitor serie, evento `up` de ChirpStack (nsTime, RSSI, SNR), `mosquitto_sub` y tablero.
+- **Odoo:** hora del disparo → hora de creación de la solicitud.
+- **Fallos:** corte SCADA (§8.1) y Heltec apagada (F4_08).
 
-## 9. Informe (sección k)
+### 8.3 Tabla PF.8 y pirámide
+Una fila por nivel con elemento, IP, puerto y protocolo de cada frontera, y la figura de la pirámide CIM según **IEC 62264-1**. Dibújala con **tus** direcciones.
 
-- **Formato:** IEEE a dos columnas, en un solo archivo `PF_Apellido1_Apellido2.pdf`, entregado **24 h antes** de la sesión de cierre.
-- **Marco teórico:** al menos 4 referencias, 2 de ellas de 2020 o posteriores. **IEC 62264-1 es obligatoria.**
-- **Análisis:** responder las preguntas i.1–i.4 y j.1–j.3.
-- **Conclusiones:** al menos 3, cada una respaldada por una observación propia.
-- **Anexos:** la hoja PF.9 firmada, la trazabilidad y el enlace al repositorio.
-
-**Ideas para el análisis.** Hay que **verificarlas en el banco real** antes de escribirlas:
-- **i.1 (camino más rápido):** el camino cableado refresca en ~1 s, limitado por el ciclo de opcua-py. El de radio tarda hasta 70 s, limitado por el **periodo** del nodo y no por el tiempo en el aire (57–371 ms).
-- **i.2 (fallo del PLC):** OPC UA congela el valor en estado **Good**; solo la SourceTimestamp delata el fallo. El tablero avisa por la antigüedad del dato, y la bomba sigue protegida por la lógica local del PLC.
-- **i.3 (sin duplicados):** lo evita el `search_count` con `stage_id.done = False`. Sin él, una alarma de 30 min con un ascendente por minuto crearía unas 30 solicitudes.
-- **i.4 (quién decide qué):**
-  - parar la bomba: el Controllino, N1;
-  - marcar «sin datos»: el tablero, N2;
-  - crear la solicitud: «Gestión», N3;
-  - dar el equipo por reparado: una persona en Odoo, N4.
-- **Observaciones:** los dos errores del Explorador OPC UA y la avería CRLF de la pila l10 (1.4).
-
-**Contra el plagio:** las capturas, las tablas y los valores tienen que ser **de tu banco y de tu sesión**. Las de `pruebas_banco_virtual/` son solo de referencia y **no** van al informe.
+### 8.4 Ensayo de la demostración
+Recorre F0–F6 una vez completo antes del día de la defensa, y cierra las solicitudes abiertas.
 
 ---
 
-## 10. Lista para el día del banco
-- [ ] Otros ChirpStack o Node-RED apagados (puertos 1700, 1880 y 1883 libres)
-- [ ] Banco virtual, ot-lab (3 servicios), pila l10 y Odoo arriba; parche de 1.4 (a) aplicado
-- [ ] PC en 192.168.10.1, Controllino en .11 y pasarela en .70, todos en el switch; UDP 1700 abierto en el cortafuegos
-- [ ] Si el gateway es el LoPy4: IP del PC en la Wi-Fi del campus revisada y `lns <IP>` hecho; región `us915_1` en canal 8; `CANAL_UNICO 8` en el TR-01
-- [ ] **Antena puesta antes de energizar**; cableado hecho con la fuente apagada; cursores nunca a 24 V
-- [ ] El comando `?` del nodo **no** dice `arranque` (hora válida)
-- [ ] `credenciales.h` y `odoo_credenciales.json` creados y **fuera de git**
-- [ ] Hoja PF.9 impresa
+## 9. Fases G y H (tráfico y honeypot del Taller 5)
+
+**G · Capturas.** Para capturar dentro de la red del ot-lab, engancha un contenedor de captura a la interfaz del servicio, por ejemplo:
+```powershell
+docker run --rm --net container:openplc -v "<ruta>\evidencias\pcap:/cap" nicolaka/netshoot tcpdump -i eth0 -w /cap/G2_modbus502.pcap port 502
+```
+| Captura | Frontera |
+|---|---|
+| G1 | OpenPLC → modbus-sim :5020 (FC3/FC15 cada 100 ms) |
+| G2 | opcua-py → OpenPLC :502, más una FC6 en HR4 |
+| G3 | OPC UA sin cifrar (Node-RED ↔ opcua-py) |
+| G4 | MQTT 1883 en claro (Node-RED → broker) |
+| G5 | OPC UA Basic256Sha256 contra opc-plc (`otlab/opcua_cifrado.py`) |
+| G6 | UDP 1700 del gateway hacia ChirpStack |
+
+`otlab/resumen_pcap.sh` cuenta tramas por función. **Nunca captures el 8069.**
+
+**H · Honeypot Conpot (172.28.0.90).** Haz el reconocimiento con nmap desde la red del ot-lab y el ataque con `otlab/attack_modbus.py 172.28.0.90 5020`. Correlaciona tu FC6 con el log de Conpot (misma transacción, hora e IP).
+
+---
+
+## 10. Averías frecuentes
+| Síntoma | Causa y arreglo |
+|---|---|
+| `Bombeo.*` en 0 con calidad Good | OpenPLC detenido: Start PLC |
+| `campo.py`: «container is not running» | Recrear `campo-pf` con `sleep infinity` (§2.5) |
+| Ninguna trama en ChirpStack | Sub-banda, gateway o cortafuegos (UDP 1700); con LoPy4, revisar `lns <IP>` |
+| Trama rechazada | AppKey o perfil; «DevNonce already used» → *Flush OTAA device-nonces* |
+| «region config ID does not match» | El perfil no está en `us915_1` |
+| `-1116` con el LoPy4 | Falta `scanGuardA = 50` |
+| `-1124` | Respuestas MAC pendientes con SF10: enviar trama vacía. ChirpStack mostrará un `UPLINK_CODEC ERROR` para esas tramas vacías: decláralo o haz que el decodificador devuelva `{}` con 0 B. |
+| JoinRequest a ~−110 dBm con SNR negativo | Fuga de otro canal captada por un gateway muy cercano; se ignora |
+| R1 o R2 no crean nada | Hay una solicitud abierta de ese equipo (antirrepetición) |
+| Puertos 1700, 1880 o 1883 ocupados | Otro ChirpStack, Node-RED o Mosquitto encendido |
+
+Al terminar cada sesión: `docker compose stop` en cada pila (los datos se conservan).
+
+---
+
+## 11. Informe
+- Formato IEEE, con IEC 62264-1 citada y al menos 4 referencias.
+- Declara las desviaciones: campo y PLC virtuales en el ot-lab (sin Controllino ni PLC 14), gateway de un canal si lo usas, los parches del entorno y el origen del código.
+- Todas las tablas (PF.7, PF.8) con **tus** horas y valores, sacados de tus capturas y registros.
