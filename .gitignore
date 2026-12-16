@@ -28,3 +28,4 @@ ReporteLatex/*.fls
 ReporteLatex/*.fdb_latexmk
 ReporteLatex/_minted*/
 
+ReporteLatex/*.pdf

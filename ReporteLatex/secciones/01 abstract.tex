@@ -1,5 +1,3 @@
 \begin{abstract}
-
-
-
+Se integró, sobre los contenedores del ot-lab, una estación de bombeo simulada (modbus-sim y OpenPLC) y un tanque remoto con un enlace LoRaWAN real (nodo Heltec V3 y gateway LoPy4 de un canal). Los datos de los dos caminos convergen en un tablero de Node-RED y terminan como solicitudes de mantenimiento en Odoo~17. En el camino cableado (Modbus TCP $\rightarrow$ OPC UA), un cambio de presión escrito en el campo apareció en el cliente OPC UA entre 0,17 y 0,82~s después, y en MQTT antes de 1~s. El camino de radio entregó un ascendente cada $\approx$39~s, con $\approx$1~s desde el nodo hasta ChirpStack y 2~ms hasta Node-RED. La protección del PLC disparó a 900 cuentas con el enlace de supervisión cortado. Las reglas R1 y R2 crearon una solicitud por alarma ---R1 a los $\approx$10,6~s del disparo--- y ninguna mientras la anterior seguía abierta. Cada elemento se ubicó en la pirámide de IEC~62264-1.
 \end{abstract}

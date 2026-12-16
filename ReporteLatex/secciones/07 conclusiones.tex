@@ -1,2 +1,19 @@
 \section{Conclusiones}
 \label{sec:conclusiones}
+
+\begin{itemize}
+    \item \textbf{La protección vive en el Nivel~1 y no necesita la red.} Con el enlace hacia la supervisión cortado, el PLC disparó a 900~cuentas, paró la bomba y enclavó la alarma. Node-RED no inventó datos durante el corte y publicó el estado real 9~s después de la reconexión.
+    \item \textbf{Cada camino tiene su cuello de botella, y no es la red.} En el cableado el dato llegó a OPC UA en 0,17--0,82~s, limitado por el sondeo de 1~s de la pasarela y no por el ciclo de 100~ms del PLC. En el de radio la red tardó $\approx$1~s, pero el periodo del nodo ($\approx$39~s con SF10 y el 1~\% de ciclo de trabajo) fija el refresco. Eso deja a LoRaWAN para el monitoreo y no para el control.
+    \item \textbf{La antirrepetición del Nivel~3 es imprescindible.} Con una solicitud abierta, 20 ascendentes con alarma no crearon ninguna otra; sin la consulta \cod{search\_count} habrían sido 20 solicitudes, y unas 46 en media hora. R1 tardó 10,6--11~s del disparo a la solicitud, lo esperado con su filtro de 10~s.
+    \item \textbf{La calidad \emph{Good} de OPC UA no garantiza que el dato sea fresco.} Con OpenPLC detenido, la pasarela sirvió ceros en estado \emph{Good}. Por eso el tablero mide la antigüedad de cada dato y marca «sin datos»: 5~s para la bomba y 210~s para el tanque, como se comprobó en las dos pruebas de fallo.
+    \item \textbf{Las fronteras sin seguridad son las de campo y mensajería.} Modbus y MQTT viajan en claro (G1, G2, G4) y OPC UA con \emph{None} también (G3). Con \emph{Basic256Sha256} solo quedó legible la URI de la política (G5). Cualquier orden que algún día baje de Odoo al PLC debe hacerlo por un canal autenticado y cifrado.
+\end{itemize}
+
+\subsection*{Observaciones}
+\begin{itemize}
+    \item El gateway de un canal obliga a usar SF10 en un solo canal. La unión tarda varios intentos, porque solo los JoinRequest emitidos en el canal~8 llegan, y en una sesión hicieron falta seis.
+    \item Las tramas vacías que el nodo envía para devolver respuestas MAC aparecen en ChirpStack como \cod{UPLINK\_CODEC ERROR}, porque el decodificador espera 9~bytes. Son esperables; el decodificador podría devolver un objeto vacío para ellas.
+    \item Abrir el monitor serie del Arduino IDE reinicia la Heltec (líneas DTR/RTS) y la obliga a unirse otra vez. Para la consola se usó un script que abre el puerto sin activarlas.
+    \item Se corrigieron tres fallos del entorno que no forman parte del diseño (Sección~\ref{sec:desviaciones}).
+    \item \pendiente{declaración de autoría: origen del código (scripts, flujos y firmware; quién los escribió y cuándo, por ejemplo en la fase en pareja o en el banco virtual) y herramientas de asistencia usadas, según el reglamento.}
+\end{itemize}
