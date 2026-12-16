@@ -16,3 +16,15 @@ respaldos_lopy/
 
 # Visual Studio
 .vs/
+
+# LaTeX (compilación)
+ReporteLatex/*.aux
+ReporteLatex/*.log
+ReporteLatex/*.out
+ReporteLatex/*.bbl
+ReporteLatex/*.blg
+ReporteLatex/*.synctex.gz
+ReporteLatex/*.fls
+ReporteLatex/*.fdb_latexmk
+ReporteLatex/_minted*/
+

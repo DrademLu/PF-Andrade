@@ -1,0 +1,16 @@
+\section{Metodología}
+\label{sec:metodologia}
+
+    % Fig. PF.3: pirámide CIM. Fuente editable: informe/figuras/piramide_pf.drawio
+    % (exportar a PNG al 200 %, fondo blanco, y copiarlo como Img/piramide_pf.png).
+    % Va en página apaisada para que el texto de las cajas se lea (~6 pt).
+    % Si se prefiere vertical: figure* con width=\textwidth.
+    \begin{sidewaysfigure*}
+        \centering
+        \includegraphics[width=\textheight]{Img/piramide_pf.png}
+        \caption{Pirámide CIM de la planta según IEC~62264-1~\cite{iec62264-1}. A la izquierda, el camino cableado de la estación de bombeo EB-01 (Modbus TCP $\rightarrow$ OPC UA); a la derecha, el camino de radio del tanque TR-01 (LoRaWAN $\rightarrow$ MQTT), que no pasa por el nivel~1. Cada elemento lleva su IP y su puerto, y cada flecha su protocolo; a la derecha, la escala de tiempo medida en cada nivel.}
+        \label{fig:piramide}
+    \end{sidewaysfigure*}
+
+    La Fig.~\ref{fig:piramide} resume la arquitectura del sistema.
+
