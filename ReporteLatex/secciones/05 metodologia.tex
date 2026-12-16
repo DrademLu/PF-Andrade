@@ -1,0 +1,88 @@
+\section{Metodología}
+\label{sec:metodologia}
+
+\subsection{Arquitectura desplegada}
+Todo el sistema, salvo el enlace de radio, corre en un solo PC con Docker. La Tabla~\ref{tab:arquitectura} resume los componentes, su nivel CIM y su dirección. Conviven dos redes: la del ot-lab (172.28.0.0/24) y la interna del banco virtual 3D (192.168.1.0/24), que aporta el broker \cod{tab-broker} y la pila de ChirpStack (\cod{l10}). El contenedor de Node-RED está en las dos redes y llega a Odoo por el puerto 8069 publicado en el PC (\cod{host.docker.internal}). El gateway LoPy4 está en la Wi-Fi del campus y reenvía por UDP al puerto 1700 del PC.
+
+\begin{table}[!t]
+    \caption{Componentes desplegados}
+    \label{tab:arquitectura}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}L{1.9cm}L{0.75cm}L{2.0cm}L{2.6cm}@{}}
+        \toprule
+        Componente & Nivel & Función & Dirección \\
+        \midrule
+        modbus-sim & N0 & transmisor de presión y pulsadores de EB-01 & 172.28.0.30:5020 \\
+        Heltec V3 (SX1262) & N0 & nodo del tanque TR-01, clase A & radio, 903,9~MHz \\
+        OpenPLC & N1 & lógica y protección de la bomba & 172.28.0.10:502 \\
+        opcua-py & N2 & pasarela Modbus $\rightarrow$ OPC UA & 172.28.0.21:4840/lab/ \\
+        LoPy4 & N2 & gateway de un canal & Wi-Fi campus (DHCP) \\
+        ChirpStack (l10) & N2 & servidor de red LoRaWAN & 192.168.1.80/.81, :8089 \\
+        tab-broker & N2 & broker MQTT & 192.168.1.50:1883 \\
+        Node-RED & N2/N3 & SCADA y reglas & 172.28.0.52, 192.168.1.203:1880 \\
+        Odoo 17 (l11) & N4 & ERP, Mantenimiento & 192.168.1.63, :8069 \\
+        UaExpert & N2 & cliente OPC UA de ingeniería & PC \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Alcance y desviaciones respecto al enunciado}
+\label{sec:desviaciones}
+El enunciado se escribió para el banco físico. Este trabajo se ejecutó con el alcance siguiente, que se declara de forma explícita:
+\begin{enumerate}
+    \item \textbf{Nivel 0 y 1 virtuales.} El Controllino Mega se sustituyó por OpenPLC (lógica en texto estructurado) y el potenciómetro P1 y los pulsadores, por el simulador \cod{modbus-sim}. El contrato de datos (registros y NodeId) es el mismo del enunciado. Las acciones de campo se hacen con un script (\cod{campo.py}) que escribe en el simulador e imprime la hora UTC con milisegundos.
+    \item \textbf{Nodo y gateway.} El ESP32 PLC 14 con RN2903 se sustituyó por una Heltec WiFi LoRa 32 V3 (RadioLib, LoRaWAN 1.0.4), y la pasarela HT-M7603, por un Pycom LoPy4, por sugerencia del docente, que escucha un solo canal (903,9~MHz, SF10, 125~kHz). Por eso la región \cod{us915\_1} de ChirpStack se limitó al canal~8 y sin ADR. El nodo genera nivel y temperatura con un paseo aleatorio y admite por consola órdenes para forzar una alarma (\cod{nivel 95}, \cod{libre}).
+    \item \textbf{Fallo provocado.} En lugar de desconectar el Ethernet del PLC ---en el ot-lab eso también cortaría su campo simulado--- se sacó de la red a \cod{opcua-py}, lo que corta el enlace del PLC hacia la supervisión y deja intacto el lazo PLC--campo.
+    \item \textbf{Odoo.} Se usó el Odoo~17 de la pila \cod{l11} del banco virtual (base \cod{banco}), con los equipos B-101 (id~1) y TR-01 (id~2).
+    \item \textbf{Arreglos del entorno.} Se aplicaron tres correcciones que no son parte del diseño: un parche al generador de \cod{opcua-py} del Explorador OPC UA (fallaba con UInt16 y al caer el PLC), las extensiones de PostgreSQL que el \emph{initdb} de la pila \cod{l10} no creaba (saltos de línea CRLF) y la publicación del puerto UDP 1700 del \emph{gateway bridge}.
+\end{enumerate}
+
+\subsection{Contrato de datos}
+La Tabla~\ref{tab:contrato} muestra los registros del PLC y su modelo OPC UA (espacio de nombres \cod{http://lab.local}, índice~2). Todas las variables son UInt16 y de solo lectura en OPC UA; la orden de la bomba solo puede escribirse por Modbus (FC6 sobre HR4). La presión va de 0 a 1023 cuentas (0--10~bar).
+
+\begin{table}[!t]
+    \caption{Registros del PLC y objeto Bombeo en OPC UA}
+    \label{tab:contrato}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}clL{4.4cm}@{}}
+        \toprule
+        HR & Significado & NodeId \\
+        \midrule
+        0 & presión (0--1023) & \cod{ns=2;s=Bombeo.Presion} \\
+        1 & bomba en marcha & \cod{ns=2;s=Bombeo.BombaMarcha} \\
+        4 & orden de la bomba & \cod{ns=2;s=Bombeo.Bomba} \\
+        5 & alarma (baliza) & \cod{ns=2;s=Bombeo.Alarma} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+El nodo del tanque envía una trama de 9~bytes en el FPort~1, en orden \emph{big-endian}: un byte con la versión (1) y los bits de alarma de temperatura y de nivel, la temperatura y el nivel en décimas (2~bytes cada uno) y la hora Unix de la muestra (4~bytes). El decodificador de ChirpStack devuelve \cod{temperatura}, \cod{nivel}, \cod{alarma\_temp}, \cod{alarma\_nivel}, \cod{ts\_nodo} y \cod{ts\_iso}. Las alarmas se activan con la temperatura fuera de [5, 30]~°C o el nivel fuera de [20, 90]~\%. El nodo transmite con SF10 (DR0): la trama ocupa 370~ms en el aire, y el firmware se autolimita a un ciclo de trabajo del 1~\%, lo que da un periodo efectivo de $\approx$39~s.
+
+Los tópicos MQTT son los del enunciado: \cod{application/+/device/+/event/up} (ChirpStack), \cod{planta/lorawan/\{temperatura, nivel, alarma, calidad\}} y \cod{planta/bombeo/\{presion, bomba, alarma\}} (Node-RED) y \cod{planta/erp/solicitud}, con el eco de cada solicitud creada.
+
+\subsection{Lógica del PLC}
+El programa de OpenPLC corre cada 100~ms. Es maestro del simulador de campo: en cada ciclo lee la presión y los pulsadores (FC3, HR~0--3) y escribe la bomba (R0) y la baliza (R1) (FC15, bobinas 0--1). Su lógica es la del enunciado: la marcha y el paro locales actúan por flanco; si la presión supera 818~cuentas (8~bar), la alarma se enclava y la bomba para; la alarma solo se rearma con el pulsador de rearme \emph{y} la presión por debajo de 716~cuentas (7~bar). La protección manda sobre cualquier orden, local o de red: una escritura de HR4~=~1 con la alarma activa se acepta a nivel Modbus pero la lógica la ignora.
+
+\subsection{Supervisión y gestión en Node-RED}
+La pestaña «Supervisión» (Nivel~2) se suscribe a las cuatro variables del objeto Bombeo y las publica en \cod{planta/bombeo/*}. Además lee \cod{Bombeo.Presion} cada segundo para vigilar la antigüedad del dato. Del broker toma los ascendentes de ChirpStack y los traduce a \cod{planta/lorawan/*}. El tablero (\cod{/ui}) muestra cada camino con su antigüedad y declara «sin datos» si la bomba lleva más de 5~s sin lectura (5 lecturas perdidas) o el tanque más de 210~s sin ascendente ($\approx$5 tramas con el periodo real).
+
+La pestaña «Gestión» (Nivel~3) contiene dos reglas. R1 crea una solicitud sobre B-101, con prioridad '3', cuando \cod{Bombeo.Alarma} vale~1 durante más de 10~s. R2 crea una sobre TR-01, con prioridad '2', cuando llega un ascendente con alguna alarma. Antes de crear, el flujo llama por JSON-RPC a \cod{search\_count} sobre \cod{maintenance.request} con el dominio \cod{[['equipment\_id','=',id], ['stage\_id.done','=',False]]}: si ya hay una solicitud abierta de ese equipo, no crea otra. Las credenciales de Odoo se leen de un archivo fuera del repositorio.
+
+\subsection{Procedimiento de medida}
+Todas las horas se registraron en UTC (la hora local es UTC$-$5) con el reloj del mismo PC, que es común a todos los contenedores. Para el camino cableado se anotó la hora de escritura en el campo (\cod{campo.py}), la lectura del PLC por FC3, la \emph{SourceTimestamp} en UaExpert y la hora de recepción en \cod{mosquitto\_sub}; el script \cod{pf7\_bomba.ps1} automatiza la secuencia. Para el camino de radio se siguió un mismo contador de trama (FCnt) en el monitor serie del nodo, en los eventos de ChirpStack, en el broker y en el tablero. El tráfico se capturó con \cod{tcpdump} en el espacio de red de cada contenedor. Los registros completos están en la bitácora del repositorio (Anexo~\ref{anexo:repo}).
+
+\subsection{Pirámide CIM del sistema}
+La Fig.~\ref{fig:piramide} ubica cada elemento en su nivel, con su dirección, su puerto y el protocolo de cada frontera, y la Tabla~\ref{tab:pf8} (Sección~\ref{sec:resultados}) enlaza cada uno con su evidencia. La decisión que se toma en cada nivel es: en N0 ninguna, el proceso solo mide y actúa; en N1 el PLC decide parar la bomba, en 100~ms y sin red; en N2 la supervisión decide si un dato es válido o está «sin datos»; en N3 las reglas deciden si una alarma merece una orden de trabajo y si ya existe, y en N4 una persona decide cuándo el equipo está reparado.
+
+    % Fig. PF.3: pirámide CIM. Fuente editable: informe/figuras/piramide_pf.drawio
+    % (exportar a PNG al 200 %, fondo blanco, y copiarlo como Img/piramide_pf.png).
+    % Va en página apaisada para que el texto de las cajas se lea (~6 pt).
+    % Si se prefiere vertical: figure* con width=\textwidth.
+    \begin{sidewaysfigure*}
+        \centering
+        \includegraphics[width=\textheight]{Img/piramide_pf.png}
+        \caption{Pirámide CIM de la planta según IEC~62264-1~\cite{iec62264-1}. A la izquierda, el camino cableado de la estación de bombeo EB-01 (Modbus TCP $\rightarrow$ OPC UA); a la derecha, el camino de radio del tanque TR-01 (LoRaWAN $\rightarrow$ MQTT), que no pasa por el nivel~1. Cada elemento lleva su IP y su puerto, y cada flecha su protocolo; a la derecha, la escala de tiempo medida en cada nivel.}
+        \label{fig:piramide}
+    \end{sidewaysfigure*}

@@ -1,0 +1,53 @@
+\section{Análisis y discusión}
+\label{sec:analisis}
+
+\subsection{¿Qué camino es más rápido, y por qué?}
+El cableado, por más de un orden de magnitud. Un cambio de presión se vio en OPC UA entre 0,17 y 0,82~s después de escribirlo y en el tablero en torno a 1~s (Tabla~\ref{tab:pf7a}). En el peor caso la espera es el ciclo del PLC (100~ms) más el periodo de lectura de \cod{opcua-py} (1~s, que se ve en las 4 lecturas FC3 por segundo de G2); el eslabón que la impone es la pasarela OPC UA, no el PLC. La dispersión entre 0,17 y 0,82~s es la fase en que cae la escritura dentro de ese segundo.
+
+En el de radio la red es rápida: $\approx$1~s desde la muestra hasta ChirpStack, con 370~ms en el aire, y 2~ms hasta Node-RED (Tabla~\ref{tab:pf7b}). Lo que impone la espera es el \emph{periodo} del nodo: un cambio de nivel tarda en el peor caso un periodo entero, $\approx$39~s, en aparecer. Ese periodo es consecuencia de transmitir con SF10 ---el único factor que el gateway de un canal escucha y el más lento que US915 admite en subida--- y del ciclo de trabajo del 1~\% que el firmware respeta. Un nodo de monitoreo así no debe transmitir continuamente: comparte el espectro, gasta batería y no lo necesita, porque el nivel de un tanque cambia en minutos.
+
+Las respuestas anticipadas de la sección~d) no se registraron por escrito antes de las pruebas, así que la comparación se hace con lo que predice el planteamiento del proyecto: un camino cableado que responde en milisegundos a segundos y uno de radio que refresca en minutos. La medición lo confirma en el orden de magnitud, y precisa dónde está la espera: en el cableado no es el PLC sino la pasarela, y en la radio no es el enlace sino el periodo del nodo.
+
+\subsection{¿Qué pasa al desconectar el PLC?}
+Durante el corte del enlace PLC$\rightarrow$SCADA (Tabla~\ref{tab:pf7d}) cada nivel se comportó así:
+\begin{itemize}
+    \item \textbf{Cliente OPC UA.} Node-RED perdió la sesión con \cod{opcua-py} y dejó de recibir notificaciones; no publicó ningún dato de la bomba hasta 9~s después de la reconexión. UaExpert no se observó durante el corte. En otra prueba, con OpenPLC \emph{detenido} pero \cod{opcua-py} en marcha, las variables de Bombeo valían 0 con calidad \emph{Good} (15-12, 14:26:09): la pasarela siguió sirviendo un valor que ya no venía del PLC sin marcarlo como malo.
+    \item \textbf{Tablero.} La bomba pasó a «SIN DATOS» al superar 5~s sin lectura; el tanque siguió actualizado, porque su camino no pasa por el PLC. Al volver el enlace, el tablero mostró el estado real: 8,8~bar, bomba parada y alarma.
+    \item \textbf{Odoo.} No recibió nada durante el corte. Al reconectar llegó la alarma, pero R1 no creó una solicitud porque ya había una abierta de B-101.
+\end{itemize}
+La bomba siguió protegida porque la protección no depende de la red de supervisión: el PLC lee la presión de su campo y decide en cada ciclo de 100~ms. Con el enlace cortado, la presión subió a 900 y el PLC paró la bomba y enclavó la alarma (\cod{[900,0,0,0,0,1]}). La supervisión solo se enteró después. Un efecto secundario: si la alarma se hubiera rearmado localmente antes de reconectar, el SCADA nunca la habría visto, porque no hay histórico en el PLC; el evento solo quedaría en la baliza.
+
+Como en la pregunta anterior, no hay una respuesta anticipada registrada. Lo esperable era que el cliente OPC UA marcara el fallo con un estado distinto de \emph{Good}. Lo observado matiza esa expectativa: si cae la pasarela, el cliente pierde la sesión y lo nota; pero si cae el PLC con la pasarela en pie, la calidad sigue siendo \emph{Good}, y solo la antigüedad del dato y la ausencia de cambios delatan el fallo.
+
+\subsection{¿Por qué no se duplican las solicitudes?}
+Antes de cada \cod{create}, el flujo «Gestión» cuenta por JSON-RPC las solicitudes del equipo que no están en una etapa terminada (\cod{stage\_id.done = False}); solo si la cuenta es cero, crea. El bloque de Odoo de la Tabla~\ref{tab:pf7c} lo muestra: con la \#6 abierta, 20 ascendentes con alarma de nivel no crearon ninguna solicitud, y la siguiente (\#7) apareció en el primer ascendente después de pasar la \#6 a Reparado. En R1 pasó lo mismo con los disparos de las 14:47:16 y las 15:00:13.
+
+Sin esa comprobación, R2 crearía una solicitud por cada ascendente con alarma: con una alarma de media hora y un periodo de $\approx$39~s, unas 46 solicitudes del mismo problema (1800/39). R1 tiene además un filtro propio ---la alarma debe durar más de 10~s---, pero sin la comprobación cada nuevo disparo de una bomba que oscila alrededor del umbral crearía otra. El filtro está en el Nivel~3 y consulta al Nivel~4 en el momento: el criterio de «ya hay una abierta» es el estado real en Odoo, que una persona cambia al cerrar la solicitud.
+
+\subsection{¿Qué nivel CIM toma cada decisión?}
+\begin{itemize}
+    \item \textbf{Parar la bomba por sobrepresión:} OpenPLC, Nivel~1, en el ciclo de 100~ms y sin red.
+    \item \textbf{Declarar un dato «sin datos»:} el tablero de Node-RED (pestaña «Supervisión»), Nivel~2, al superar 5~s (bomba) o 210~s (tanque) sin dato nuevo.
+    \item \textbf{Crear la solicitud:} la pestaña «Gestión» de Node-RED, Nivel~3, con las reglas R1 y R2 y la antirrepetición.
+    \item \textbf{Dar por reparado el equipo:} una persona en Odoo, Nivel~4, al mover la solicitud a la etapa Reparado. Ningún elemento automático toma esa decisión.
+\end{itemize}
+
+\subsection{Una orden baja, un dato sube}
+El sistema sube datos por dos caminos y no baja ninguna orden. Para que Odoo pudiera, por ejemplo, bloquear la bomba mientras tenga una solicitud abierta, la orden tendría que bajar por todos los niveles del camino cableado. En N4, Odoo expondría el estado de la solicitud. En N3, «Gestión» lo consultaría ---o recibiría un aviso--- y lo traduciría a una orden de proceso. En N2, Node-RED la escribiría por OPC UA en una variable \emph{escribible} del objeto Bombeo, por ejemplo un \cod{Bloqueo} nuevo, porque hoy todas son de solo lectura (\cod{BadNotWritable}). \cod{opcua-py} la llevaría por Modbus FC6 a un registro del PLC, y en N1 el PLC la trataría como un permisivo más: puede impedir la marcha pero nunca anular la protección, igual que hoy ignora HR4 con la alarma activa. Como esa orden cruza dos fronteras sin autenticación (Modbus) o con seguridad \emph{None} (OPC UA), habría que exigir \emph{SignAndEncrypt} y usuario en OPC UA, como en G5.
+
+No debe pasar por LoRaWAN. Un nodo de clase~A solo escucha en las ventanas que abre tras su propio ascendente: una orden esperaría hasta un periodo completo ($\approx$39~s) y podría perderse sin confirmación. Con un gateway de un canal, además, la bajada depende de que ChirpStack responda en la frecuencia y el instante exactos. Y la regla del proyecto es que la radio no cierra lazos: el tanque no tiene actuador, y si lo tuviera, su seguridad debería resolverse localmente.
+
+\subsection{OPC UA como punto único de agregación}
+Con \cod{opcua-py} como único cliente del PLC, la arquitectura gana un modelo con nombres, tipo de dato, unidades y nivel de acceso en lugar de direcciones de registro; marcas de tiempo y calidad por valor; suscripciones, de modo que Node-RED no sondea, y la posibilidad de cifrar (G5). También aísla al PLC: recibe 4 lecturas por segundo de un solo cliente (G2), sea cual sea el número de consumidores aguas arriba. Eso importaba con el Controllino, que atiende a un solo cliente Modbus.
+
+Si cae \cod{opcua-py}, deja de verse todo el camino cableado a la vez: el F6 lo mostró, con la bomba «SIN DATOS» mientras el PLC seguía funcionando. Más sutil es que la pasarela puede enmascarar el fallo del PLC: con OpenPLC detenido sirvió ceros con calidad \emph{Good}. Por eso el tablero no se fía de la calidad y vigila la antigüedad del dato.
+
+Leer el PLC directamente desde Node-RED con un nodo Modbus, como en la práctica de Wi-Fi industrial y MQTT, quita un salto y algo de latencia, y un fallo de la pasarela deja de ser un punto único. A cambio, Node-RED queda atado al mapa de registros, pierde las marcas de tiempo y la calidad, compite por la conexión con otros clientes y lee en claro y sin autenticación.
+
+\subsection{¿Dónde termina el Nivel 2 y empieza el Nivel 3?}
+IEC~62264-1 define el Nivel~2 como la supervisión y el control del proceso en tiempo real (segundos a minutos) y el Nivel~3 como la gestión de las operaciones ---producción, calidad, inventario y mantenimiento---, que trabaja con registros y órdenes de trabajo en horizontes de minutos a días~\cite{iec62264-1}. De ahí sale un criterio para decidir en qué pestaña vive una función nueva. Va en «Supervisión» si transforma señales del proceso para verlas u operarlas ahora y su resultado se descarta al cabo de segundos. Va en «Gestión» si acumula o razona sobre el historial para producir un registro o una decisión de operaciones, o si habla con el Nivel~4. Aplicado a los tres casos:
+\begin{itemize}
+    \item \textbf{Promedio móvil de la presión:} Nivel~2. Acondiciona la señal para el tablero, con una ventana de segundos.
+    \item \textbf{Contador de horas de marcha:} Nivel~3. Acumula a lo largo de días y sirve al mantenimiento preventivo, es decir, a una actividad de gestión de operaciones que termina en Odoo, por ejemplo como una solicitud preventiva cada $N$ horas.
+    \item \textbf{Aviso al operador:} Nivel~2 si es una alarma de proceso que requiere actuar ya (la baliza en el tablero). Si el aviso es una tarea de trabajo para mantenimiento, con seguimiento hasta su cierre, es Nivel~3: eso es lo que hacen R1 y R2.
+\end{itemize}

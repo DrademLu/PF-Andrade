@@ -51,7 +51,13 @@
 #endif
 
 // ======================= CONFIGURACIÓN =======================
-#define SUBBANDA           2          // canales 8-15 + 65 (la del gateway)
+#define SUBBANDA           2          // canales 8-15 + 65 (la del gateway HT-M7603, 8 canales)
+// Gateway LoPy4 de UN solo canal: escucha solo 903,9 MHz (canal 8) con SF10. Con CANAL_UNICO >= 0 el nodo
+// usa solo ese canal, con DR0 (SF10) fijo y sin ADR; en ChirpStack, la región us915_1 debe tener
+// enabled_uplink_channels=[8] y adr_disabled=true, o tras la unión vuelve a activar los 8 canales.
+// Con -1 se usa la SUBBANDA completa y ADR (gateway de 8 canales).
+#define CANAL_UNICO        8
+#define DR_CANAL_UNICO     0          // DR0 = SF10/125 kHz, el SF que escucha el LoPy4
 #define FPORT              1
 #define PERIODO_S          60         // Paso 22: demostrable en clase (ver informe)
 #define JITTER_S           10
@@ -189,6 +195,14 @@ bool configurarMac() {
   if (!rnOk("mac set deveui " + devEui)) return false;
   if (!rnOk(String("mac set appeui ") + JOIN_EUI_HEX)) return false;
   if (!rnOkSecreto(String("mac set appkey ") + APP_KEY_HEX)) return false;
+#if CANAL_UNICO >= 0
+  rnOk("mac set adr off");
+  rnOk("mac set dr " + String(DR_CANAL_UNICO));
+  for (uint8_t ch = 0; ch < 72; ch++)
+    rnCmdMudo("mac set ch status " + String(ch) + (ch == CANAL_UNICO ? " on" : " off"), 1000);
+  Serial.printf("Canal activo: solo %u (%.1f MHz), DR%u fijo, ADR off (gateway de un canal)\n",
+                CANAL_UNICO, 902.3 + 0.2 * CANAL_UNICO, DR_CANAL_UNICO);
+#else
   rnOk("mac set adr on");
   uint8_t ini = 8 * (SUBBANDA - 1), fin = ini + 7, ch500 = 64 + (SUBBANDA - 1);
   for (uint8_t ch = 0; ch < 72; ch++) {
@@ -196,6 +210,7 @@ bool configurarMac() {
     rnCmdMudo("mac set ch status " + String(ch) + (on ? " on" : " off"), 1000);
   }
   Serial.printf("Canales activos: %u-%u y %u (sub-banda %u)\n", ini, fin, ch500, SUBBANDA);
+#endif
   return true;
 }
 

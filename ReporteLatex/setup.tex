@@ -1,0 +1,75 @@
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish, es-tabla, es-noshorthands]{babel}
+
+% \usepackage[right=3cm,left=3cm,top=2.5cm,bottom=3cm]{geometry}
+% https://www.ieee-ies.org/images/files/conferences/ieee-pages-and-margins-2016.pdf
+\usepackage[left=12.925mm, right=12.925mm, ,top=19mm, bottom=43mm]{geometry}
+\usepackage{amsmath, amssymb, amsfonts, graphicx, float}
+\usepackage{hyperref, xcolor, tikz, minted, spverbatim, blox, subfigure, booktabs}%, caption}
+\usepackage{amsmath}
+
+\usepackage{tikz}
+\usepackage{colortbl}
+\usepackage{rotating} % sidewaysfigure* (pirámide en página apaisada)
+\graphicspath{{Img/}{../Evidencias/}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}} % columnas de tabla alineadas a la izquierda % capturas tomadas directamente de Evidencias/
+% \usepackage[table,xcdraw]{xcolor}
+\usepackage{booktabs}
+\usepackage[table,xcdraw]{xcolor}
+
+\usetikzlibrary{trees}
+
+
+\setlength{\columnsep}{6.35mm}
+%\usepackage{appendix}
+% \usepackage{marvosym} %, draftwatermark}
+    % % draftwatermark
+    % \SetWatermarkText{\textsc{}} % por defecto Draft 
+    % \SetWatermarkScale{.3}
+    % \SetWatermarkColor{red}
+% tikz
+    % \usetikzlibrary{arrows.meta}
+% siunitx
+    % \sisetup{
+    %     output-decimal-marker = {,},
+    %     per-mode = symbol,
+    %     inter-unit-product = \ensuremath { { } \cdot { } }
+    % }
+    
+% hyperref
+    \hypersetup{
+        colorlinks=true,
+        urlcolor=blue,
+        bookmarksnumbered=true,
+        bookmarksopen=true,
+    }
+    
+% \DeclareMathOperator{\erfc}{erfc}
+
+\renewcommand{\IEEEkeywordsname}{Palabras clave}
+
+% \definecolor{bg}{HTML}{F6F6F6}
+% \setminted{
+%     breaklines=true, 
+%     % bgcolor=bg, 
+%     bgcolor=gray!10, 
+%     mathescape=true, 
+%     tabsize=4, 
+%     % linenos=true,
+%     % xleftmargin=10pt, 
+%     % fontfamily=tt, 
+%     fontsize=\small, 
+%     frame=none
+% }
+% \newenvironment{codigo}{\captionsetup{type=listing}}{}
+% \renewcommand{\listingscaption}{Código}
+
+% \DeclareMathOperator{\sinc}{sinc}
+% \DeclareMathOperator{\rect}{rect}
+
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage[version=4]{mhchem}
+\usepackage{stmaryrd}

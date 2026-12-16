@@ -5,7 +5,7 @@ LoRaWAN (ESP32 PLC 14 + RN2903 → HT-M7603 → ChirpStack), Node-RED y Odoo, so
 
 Autores: Luis Antonio Andrade Matute, Claudia Estefanía Padilla Guamán.
 
-- Guía de réplica desde cero: [GUIA_PF_Claudia.md](GUIA_PF_Claudia.md) · Pruebas en el banco: [PRUEBAS_BANCO_FISICO.md](PRUEBAS_BANCO_FISICO.md) · Contexto para un agente: [CLAUDE.md](CLAUDE.md)
+- Guía de réplica desde cero: [GUIA_PF_Claudia.md](GUIA_PF_Claudia.md) · Pruebas en el banco: [PRUEBAS_BANCO_FISICO.md](PRUEBAS_BANCO_FISICO.md) · Bitácora: [BITACORA.md](BITACORA.md) · Contexto para un agente: [CLAUDE.md](CLAUDE.md)
 - Firmware: `firmware/Controllino_Bombeo`, `firmware/Nodo_Tanque_TR01` (copiar `credenciales.example.h` como `credenciales.h`)
 - OPC UA: `opcua/objeto_Bombeo.json` · Node-RED: `nodered/flows.json` · Odoo: `odoo/odoo_setup.py`
 - Arreglos del entorno: `parches/`

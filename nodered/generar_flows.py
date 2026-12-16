@@ -16,7 +16,7 @@ BROKER = "192.168.1.50"                           # tab-broker (banco virtual 3D
 ODOO_URL = "http://host.docker.internal:8069/jsonrpc"
 EQUIPO_B101, EQUIPO_TR01 = 1, 2                   # ids de Mantenimiento -> Equipos (Paso 30): comprobarlos en la URL de la ficha
 LIM_BOMBA_S = 5                                   # sin datos: 5 lecturas OPC UA perdidas (1 s cada una)
-LIM_TANQUE_S = 210                                # sin datos: 3 periodos de 60 s + 10 s de jitter (se pierden 2 tramas seguidas)
+LIM_TANQUE_S = 210                                # sin datos: con el periodo real de ~39 s (SF10, regla del 1 %) son ~5 tramas perdidas
 
 nodes = []
 _n = [0]
@@ -70,7 +70,8 @@ def link_in(z, x, y, name, nid_, wires, sources):
 LIN_B, LIN_T = "pfLinkInBomba", "pfLinkInTanque"
 
 # ================================================================ SUPERVISIÓN · camino cableado
-comment(TAB_S, 200, 40, "Camino cableado: Controllino -Modbus TCP-> opcua-py -OPC UA (suscripción)-> Node-RED",
+comment(TAB_S, 200, 40, "Camino cableado: modbus-sim -Modbus 5020-> OpenPLC -Modbus 502-> opcua-py -OPC UA (suscripción)-> Node-RED",
+        "Campo simulado (modbus-sim 172.28.0.30:5020), PLC OpenPLC (172.28.0.10:502) y pasarela opcua-py (172.28.0.21:4840). "
         "Suscripción a ns=2;s=Bombeo.* (Tabla PF.2). Cada cambio se publica en planta/bombeo/... (Tabla PF.3).")
 pub_b = mqtt_out(TAB_S, 1010, 120, "planta/bombeo/...")
 ui_pres = ui_gauge(TAB_S, 1010, 160, G_B, "Presión de impulsión", 1, "bar", 10, 7, 8)
@@ -125,7 +126,7 @@ add(id=nid("i"), type="inject", z=TAB_S, name="cada 1 s", props=[{"p": "topic", 
     once=True, onceDelay="5", topic="ns=2;s=Bombeo.Presion", x=330, y=360, wires=[[rd_cli]])
 
 # ================================================================ SUPERVISIÓN · camino de radio
-comment(TAB_S, 220, 460, "Camino de radio: nodo RN2903 -LoRaWAN-> HT-M7603 -UDP 1700-> ChirpStack -MQTT-> Node-RED",
+comment(TAB_S, 220, 460, "Camino de radio: nodo Heltec V3 -LoRaWAN-> gateway LoPy4 -UDP 1700-> ChirpStack -MQTT-> Node-RED",
         "Trío de nodos de la práctica L10, Parte V: entrada MQTT, traducción y salida MQTT a planta/lorawan/... (sin renombrar).")
 pub_t = mqtt_out(TAB_S, 1010, 520, "planta/lorawan/...")
 ui_niv = ui_gauge(TAB_S, 1010, 560, G_T, "Nivel", 1, "%", 100, 20, 90, ("#ca3838", "#00b500", "#ca3838"))
