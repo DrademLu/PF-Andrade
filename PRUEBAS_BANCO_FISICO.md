@@ -18,7 +18,7 @@ Anota cada resultado (✔ / ✘, valor leído y hora) en la columna **Real**. Es
 | 0.4 | En Node-RED (http://localhost:1880), mirar el nodo MQTT | Muestra **connected** contra 192.168.1.50 | ✔ | |
 | 0.5 | Abrir http://localhost:8089 y http://localhost:8069 | Se abren ChirpStack y Odoo | ✔ | |
 
-**Captura:** `docker ps`, y Node-RED mostrando «connected». (Fila F0 de la hoja PF.9.)
+**Captura:** `docker ps`, y Node-RED mostrando «connected».
 
 ---
 
@@ -48,8 +48,6 @@ Preparación: carga el firmware `Controllino_Bombeo` y abre el monitor serie a 9
 - disparo sin red (monitor serie);
 - Wireshark con el filtro `mbtcp` (Paso 10).
 
-(Fila F1 de la hoja PF.9.)
-
 ---
 
 ## P2 · OPC UA (≈ 30 min)
@@ -65,7 +63,7 @@ Preparación: carga el firmware `Controllino_Bombeo` y abre el monitor serie a 9
 | 2.7 | Desconectar el Ethernet del Controllino y esperar 30 s | El valor se queda **congelado**, el estado **sigue en Good** y la SourceTimestamp se detiene. Anotar cuánto tarda en notarse | ✔ | t: ___ |
 | 2.8 | Reconectar | Se recupera en menos de 15 s | ✔ | t: ___ |
 
-**Capturas:** las **4 de UaExpert** (árbol, atributos, Data Access View en Good, escritura) y la de 2.7 con la marca de tiempo detenida. (Fila F2 de la hoja PF.9.)
+**Capturas:** las **4 de UaExpert** (árbol, atributos, Data Access View en Good, escritura) y la de 2.7 con la marca de tiempo detenida.
 
 > Mientras opcua-py esté conectado, el Controllino solo atiende a un cliente. Para volver a usar mbpoll, primero `docker stop opcua-py`.
 
@@ -100,8 +98,6 @@ Si falla la unión:
 - `mosquitto_sub`;
 - el monitor serie.
 
-(Fila F3 de la hoja PF.9.)
-
 ### P3-B · Si el gateway es el LoPy4 de un canal (guía §5.4)
 
 En la columna **Virtual**, «Heltec» significa que la prueba ya salió bien en el banco físico con una Heltec, no con el TR-01. Ver `BITACORA.md`.
@@ -130,7 +126,7 @@ Si la unión falla con `-1116` aunque el LoPy diga `sent (error 0 us)`, el JoinA
 | 4.5 | Desconectar el Controllino | «⛔ SIN DATOS» en EB-01 a los ~5 s, aunque el estado siga en Good | ✔ | t: ___ |
 | 4.6 | Apagar el nodo del tanque | «⛔ SIN DATOS» en TR-01 a los ~210 s | (no probado) | t: ___ |
 
-**Capturas:** el tablero con las dos antigüedades, el tablero con «sin datos», las dos pestañas del editor y `mosquitto_sub`. Exportar los flujos. (Fila F4 de la hoja PF.9.)
+**Capturas:** el tablero con las dos antigüedades, el tablero con «sin datos», las dos pestañas del editor y `mosquitto_sub`. Exportar los flujos.
 
 ---
 
@@ -149,7 +145,7 @@ Preparación: dejar Mantenimiento abierto en el navegador para hacer capturas an
 
 Al terminar, volver P1 y P2 a valores normales y rearmar con I18.
 
-**Capturas:** el tablero de Mantenimiento antes y después de cada ensayo, y una solicitud abierta mostrando sus campos. Opcional: la llamada JSON-RPC en Wireshark. (Fila F5 de la hoja PF.9.)
+**Capturas:** el tablero de Mantenimiento antes y después de cada ensayo, y una solicitud abierta mostrando sus campos. Opcional: la llamada JSON-RPC en Wireshark.
 
 ---
 
@@ -167,8 +163,6 @@ Al terminar, volver P1 y P2 a valores normales y rearmar con I18.
    4. UaExpert en Good;
    5. pirámide de memoria;
    6. fallo provocado.
-
-(Fila F6 y última fila de la hoja PF.9.)
 
 ---
 
