@@ -320,11 +320,27 @@ Resumen con `otlab/resumen_pcap.sh`.
 - Estado de Odoo al cerrar: **#10 (B-101) abierta**; #1–#9 en Reparado.
 - Se detuvieron todas las pilas (`docker compose stop`).
 
+## 2026-12-16 · Tablero dinámico (20:35–21:20 UTC)
+- **Tablero nuevo** (`generar_flows.py`), en la misma página «Planta»:
+  - grupo «Cadena de datos (en vivo)»: eslabones N0–N4 en verde, ámbar o rojo, enlaces animados, cuenta atrás de R1 y última solicitud;
+  - tendencia de presión (10 min) con disparo y rearme; tendencia de nivel y temperatura (2 h), un punto por uplink;
+  - temperatura como indicador de aguja; historial de los 8 últimos eventos de gestión.
+  - Contrato sin cambios. Los estados OPC UA y MQTT salen de nodos `status`; lo compartido entre pestañas va en el contexto global (`pf_odoo_cfg`, `pf_ultima_sol`).
+- **Arranque:** Docker Desktop estaba cerrado. `docker start` de las pilas; el programa de OpenPLC no arranca solo (502 rechazado) → `openplc_web.py start` (antes `pip install requests` en campo-pf).
+- **Radio:** la Heltec 2 hizo 30 intentos de join con `-1116` porque el gateway seguía apuntando a la IP del día anterior. IP de hoy 10.24.161.213 → `lns 10.24.161.213` y unión a las 20:59:26. La primera trama llevó `ts_nodo` desde el arranque (armada antes de sincronizar la hora); desde FCnt 5, hora de red.
+  - La segunda LoPy4 (COM18) estaba reenviando como gateway: `lns off`.
+  - La Heltec 2 tiene el firmware anterior, sin `nivel`/`temp`/`libre`. Se apagó y se usó la Heltec 1 (`3C0F02FFFEE747A8`, join 21:10:28). Con las dos encendidas, TR-01 mezcla sus datos.
+- **Pruebas en el tablero nuevo:**
+  - R1: presión 880 a las 21:04:32.155 → alarma; a las 21:04:44 «B-101: ya hay 1 abierta -> no se duplica» (la #10). Rearme: `[600,0,0,0,0,0]`.
+  - R2: `nivel 95` a las 21:18:20 → FCnt 12 (21:18:33) con ALM_N → **#11 (TR-01)** creada a las 21:18:32; FCnt 13 sin duplicado. `libre` a las 21:19:34.
+- Estado de Odoo: **#10 (B-101) y #11 (TR-01) abiertas**.
+
 ### Pendiente
 - Decodificador: devolver `{}` si la trama llega vacía (opcional) o explicarlo en el informe.
 - F2_03 (opcional): atributos de Presion mostrando DataType y AccessLevel.
-- F6: dibujar la pirámide CIM (Fig. PF.3) a partir de la Tabla PF.8 y preparar la pregunta oral.
-- Cerrar la #10 antes de la demostración, para que el docente vea la creación.
+- Preparar la pregunta oral de F6 y ensayar el recorrido F0–F6 una vez.
+- Cerrar la #10 y la #11 antes de la demostración, para que el docente vea la creación.
+- En la demo: arrancar el programa de OpenPLC y dar `lns <IP>` al gateway; solo la Heltec 1 encendida.
 - Ignition (opcional).
 - La AppKey de la Heltec 1 se escribió en el chat el 2026-12-11. Generar una nueva antes de la entrega.
 - Grabar el firmware nuevo en la Heltec 2 cuando se use (ya compila).

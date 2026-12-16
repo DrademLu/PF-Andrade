@@ -96,7 +96,7 @@ Estado: ✔ hecho · ◐ en parte · ☐ pendiente.
 | F6_02 | Tablero tras la reconexión, **antes del rearme** | Alarma de sobrepresión activa y bomba parada | ✔ `F6_02_reconexion_bomba_protegida.png` (18:01:20 UTC); `F6_02b_tras_rearme.png` muestra el estado posterior |
 | F6_03 | `F6_prueba_corte_scada_4.txt` (y `_2`, `_3`) | Durante el corte, el PLC dispara y para la bomba; Node-RED publica el disparo al reconectar (18:01:07 UTC) | ✔ |
 | F6_04 | Tabla PF.7 (bomba y tanque) | Un mismo valor seguido por todos los eslabones con la hora | ✔ `TABLAS_PF.md` (bomba 400/800, tanque FCnt 35, Odoo y fallos) |
-| F6_05 | Tabla PF.8 y pirámide CIM | IP, puerto y protocolo de cada frontera; IEC 62264-1 | ◐ tabla en `TABLAS_PF.md`; falta el dibujo (Fig. PF.3) |
+| F6_05 | Tabla PF.8 y pirámide CIM | IP, puerto y protocolo de cada frontera; IEC 62264-1 | ✔ tabla en `TABLAS_PF.md`; pirámide en `ReporteLatex/Img/piramide_pf.png` (fuente `informe/figuras/piramide_pf.drawio`) |
 | F6_06 | Ensayo de la demostración | Recorrido completo F0–F6 hecho una vez | ☐ |
 
 ## Tráfico (G) y seguridad (H)

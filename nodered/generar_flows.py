@@ -4,7 +4,9 @@ Pestañas:
   «Supervisión» (Nivel 2): camino cableado OPC UA -> MQTT y tablero; camino de radio ChirpStack -> MQTT y tablero;
                            antigüedad de cada dato y aviso «sin datos».
   «Gestión» (Nivel 3):     reglas R1 (bomba) y R2 (tanque) -> Odoo JSON-RPC con antirrepetición (search_count).
-Tablero (node-red-dashboard, /ui): página «Planta» con los grupos «EB-01 Bombeo» y «TR-01 Tanque».
+Tablero (node-red-dashboard, /ui): página «Planta» con los grupos «Cadena de datos (en vivo)», «EB-01 Bombeo»,
+«TR-01 Tanque» y «Odoo · solicitudes». La cadena dibuja cada eslabón (N0 a N4) en verde, ámbar o rojo según la
+antigüedad del dato y anima los enlaces mientras circulan datos; hay tendencias de presión, nivel y temperatura.
 
 Las credenciales de Odoo NO van en flows.json: se leen al arrancar de /data/odoo_credenciales.json
 (carpeta de datos de Node-RED, fuera del repositorio). Uso: python generar_flows.py [salida.json]
@@ -37,9 +39,10 @@ BRK = add(id="pfBroker", type="mqtt-broker", name="tab-broker", broker=BROKER, p
 EP = add(id="pfOpcEp", type="OpcUa-Endpoint", endpoint=OPCUA_URL, secpol="None", secmode="None",
          none=True, login=False, usercert=False, usercertificate="", userprivatekey="")
 UI_TAB = add(id="pfUiTab", type="ui_tab", name="Planta", icon="dashboard", order=1, disabled=False, hidden=False)
-G_B = add(id="pfUiGB", type="ui_group", name="EB-01 Bombeo", tab=UI_TAB, order=1, disp=True, width="6", collapse=False)
-G_T = add(id="pfUiGT", type="ui_group", name="TR-01 Tanque", tab=UI_TAB, order=2, disp=True, width="6", collapse=False)
-G_E = add(id="pfUiGE", type="ui_group", name="Odoo · solicitudes", tab=UI_TAB, order=3, disp=True, width="12", collapse=False)
+G_C = add(id="pfUiGC", type="ui_group", name="Cadena de datos (en vivo)", tab=UI_TAB, order=1, disp=True, width="18", collapse=False)
+G_B = add(id="pfUiGB", type="ui_group", name="EB-01 Bombeo", tab=UI_TAB, order=2, disp=True, width="6", collapse=False)
+G_T = add(id="pfUiGT", type="ui_group", name="TR-01 Tanque", tab=UI_TAB, order=3, disp=True, width="6", collapse=False)
+G_E = add(id="pfUiGE", type="ui_group", name="Odoo · solicitudes", tab=UI_TAB, order=4, disp=True, width="6", collapse=False)
 add(id="pfUiBase", type="ui_base", theme={"name": "theme-light"}, site={"name": "PF · Del campo al ERP", "hideToolbar": "false",
     "allowSwipe": "false", "lockMenu": "false", "allowTempTheme": "true", "dateFormat": "DD/MM/YYYY", "sizes":
     {"sx": 48, "sy": 48, "gx": 6, "gy": 6, "cx": 6, "cy": 6, "px": 0, "py": 0}})
@@ -58,6 +61,18 @@ def ui_gauge(z, x, y, group, label, order, unit, mx, seg1, seg2, colors=("#00b50
     return add(id=nid("g"), type="ui_gauge", z=z, name=label, group=group, order=order, width=0, height=0, gtype="gage",
                title=label, label=unit, format="{{value | number:1}}", min=0, max=mx, colors=list(colors),
                seg1=str(seg1), seg2=str(seg2), className="", x=x, y=y, wires=[])
+def ui_chart(z, x, y, group, label, order, ymin, ymax, older, unit_s, colors, interp="linear", dot=False, h=4):
+    return add(id=nid("ch"), type="ui_chart", z=z, name=label, group=group, order=order, width=0, height=h, label=label,
+               chartType="line", legend="true", xformat="HH:mm", interpolate=interp, nodata="esperando datos…", dot=dot,
+               ymin=str(ymin), ymax=str(ymax), removeOlder=older, removeOlderPoints="", removeOlderUnit=str(unit_s),
+               cutout=0, useOneColor=False, useUTC=False, colors=list(colors) + ["#9467bd"] * (9 - len(colors)),
+               outputs=1, useDifferentColor=False, className="", x=x, y=y, wires=[[]])
+def ui_template(z, x, y, group, name, order, html, w=0, h=0):
+    return add(id=nid("tp"), type="ui_template", z=z, group=group, name=name, order=order, width=w, height=h, format=html,
+               storeOutMessages=True, fwdInMessages=False, resendOnRefresh=True, templateScope="local", className="",
+               x=x, y=y, wires=[[]])
+def status_in(z, x, y, name, scope, wires):
+    return add(id=nid("st"), type="status", z=z, name=name, scope=scope, x=x, y=y, wires=wires)
 def http(z, x, y, name, wires):
     return add(id=nid("h"), type="http request", z=z, name=name, method="POST", ret="obj", paytoqs="ignore", url=ODOO_URL,
                tls="", persist=False, proxy="", insecureHTTPParser=False, authType="", senderr=False, headers=[],
@@ -82,19 +97,26 @@ f_trad_b = func(TAB_S, 770, 160, "traducir Bombeo", r"""
 const v = Number(msg.payload);
 const id = String(msg.topic || '');
 const out = [null, null, null, null, null];
+const B = flow.get('bomba') || {};                         // estado para el diagrama de la cadena
 if (id.endsWith('Bombeo.Presion')) {
     const bar = Math.round(v * 100 / 1023) / 10;          // 0-1023 cuentas = 0-10 bar
     flow.set('presion', { cuentas: v, bar });
+    B.cuentas = v; B.bar = bar; B.cambio = Date.now();
     out[0] = { topic: 'planta/bombeo/presion', payload: { cuentas: v, bar } };
     out[1] = { payload: bar };
 } else if (id.endsWith('Bombeo.BombaMarcha')) {
+    B.marcha = v; B.cambio = Date.now();
     out[0] = { topic: 'planta/bombeo/bomba', payload: v };
     out[2] = { payload: v ? 'EN MARCHA' : 'parada' };
 } else if (id.endsWith('Bombeo.Alarma')) {
+    B.alarma = v; B.cambio = Date.now();
+    if (v && !flow.get('alarma_desde')) flow.set('alarma_desde', Date.now());   // cuenta atrás de R1 en el diagrama
+    if (!v) flow.set('alarma_desde', null);
     out[0] = { topic: 'planta/bombeo/alarma', payload: v };
     out[3] = { payload: v ? '⚠ ALARMA (protección del PLC)' : 'normal' };
     out[4] = { payload: { alarma: v, presion: flow.get('presion') || null, ts: new Date().toISOString() } };
 }
+flow.set('bomba', B);
 return out;""", outputs=5, wires=[[pub_b], [ui_pres], [ui_bomba], [ui_alb], []])
 sub_cli = add(id=nid("u"), type="OpcUa-Client", z=TAB_S, endpoint=EP, action="subscribe", deadbandtype="a", deadbandvalue=0,
               time="1", timeUnit="s", certificate="n", localfile="", localkeyfile="", securitymode="None",
@@ -130,9 +152,11 @@ comment(TAB_S, 220, 460, "Camino de radio: nodo Heltec V3 -LoRaWAN-> gateway LoP
         "Trío de nodos de la práctica L10, Parte V: entrada MQTT, traducción y salida MQTT a planta/lorawan/... (sin renombrar).")
 pub_t = mqtt_out(TAB_S, 1010, 520, "planta/lorawan/...")
 ui_niv = ui_gauge(TAB_S, 1010, 560, G_T, "Nivel", 1, "%", 100, 20, 90, ("#ca3838", "#00b500", "#ca3838"))
-ui_tmp = ui_text(TAB_S, 1010, 600, G_T, "Temperatura", 2, "{{msg.payload}} °C")
+ui_tmp = ui_gauge(TAB_S, 1010, 600, G_T, "Temperatura", 2, "°C", 40, 5, 30, ("#ca3838", "#00b500", "#ca3838"))
 ui_alt = ui_text(TAB_S, 1010, 640, G_T, "Alarmas", 3)
 ui_cal = ui_text(TAB_S, 1010, 680, G_T, "Enlace", 4)
+ui_ch_t = ui_chart(TAB_S, 1010, 760, G_T, "Nivel y temperatura (cada punto es un uplink, 2 h)", 7, 0, 100, 2, 3600,
+                   ("#1e88e5", "#fb8c00"), dot=True)
 f_trad_t = func(TAB_S, 560, 580, "traducir ascendente", r"""
 // Evento up de ChirpStack (objeto del decodificador de la L10) -> tópicos de la L10, Parte V, sin renombrar.
 const d = msg.payload.object;
@@ -143,6 +167,8 @@ const alarma = { temperatura: !!d.alarma_temp, nivel: !!d.alarma_nivel };
 flow.set('tanque_ts_nodo', d.ts_nodo * 1000);               // antigüedad con la marca del NODO (Paso 26)
 const cal = { rssi: rx.rssi, snr: rx.snr, sf: lora.spreadingFactor, fcnt: msg.payload.fCnt,
               dispositivo: msg.payload.deviceInfo.deviceName, ts_nodo: d.ts_iso };
+flow.set('tanque', { nivel: d.nivel, temp: d.temperatura, aT: alarma.temperatura, aN: alarma.nivel,
+                     rssi: cal.rssi, snr: cal.snr, sf: cal.sf, fcnt: cal.fcnt, rx: Date.now() });
 return [
   [ { topic: 'planta/lorawan/temperatura', payload: d.temperatura },
     { topic: 'planta/lorawan/nivel',       payload: d.nivel },
@@ -152,9 +178,10 @@ return [
   { payload: (alarma.temperatura ? '⚠ temperatura ' : '') + (alarma.nivel ? '⚠ nivel' : '') || 'normal' },
   { payload: `RSSI ${cal.rssi} dBm · SNR ${cal.snr} dB · SF${cal.sf} · FCnt ${cal.fcnt}` },
   { payload: { alarma_temp: alarma.temperatura, alarma_nivel: alarma.nivel, nivel: d.nivel,
-               temperatura: d.temperatura, ts: d.ts_iso, fcnt: cal.fcnt } }
-];""", outputs=6, wires=[[pub_t], [ui_niv], [ui_tmp], [ui_alt], [ui_cal], []])
-add(id=nid("m"), type="mqtt in", z=TAB_S, name="application/+/device/+/event/up", topic="application/+/device/+/event/up",
+               temperatura: d.temperatura, ts: d.ts_iso, fcnt: cal.fcnt } },
+  [ { topic: 'Nivel (%)', payload: d.nivel }, { topic: 'Temperatura (°C)', payload: d.temperatura } ]
+];""", outputs=7, wires=[[pub_t], [ui_niv], [ui_tmp], [ui_alt], [ui_cal], [], [ui_ch_t]])
+MQTT_UP = add(id=nid("m"), type="mqtt in", z=TAB_S, name="application/+/device/+/event/up", topic="application/+/device/+/event/up",
     qos="0", datatype="json", broker=BRK, nl=False, rap=True, rh=0, inputs=0, x=230, y=580, wires=[[f_trad_t]])
 
 # ================================================================ SUPERVISIÓN · antigüedad y «sin datos»
@@ -175,8 +202,132 @@ return [
   {{ payload: fmt(at) }},
   {{ payload: sdT ? '⛔ SIN DATOS' : '✔ actualizado' }}
 ];""", outputs=4, wires=[[ui_ant_b], [ui_sd_b], [ui_ant_t], [ui_sd_t]])
+
+# ================================================================ SUPERVISIÓN · diagrama vivo de la cadena
+comment(TAB_S, 230, 1020, "Diagrama vivo de la cadena (N0 a N4): estado de cada eslabón, cada 1 s",
+        "Verde: dato al día. Ámbar (radio): se ha perdido al menos una trama. Rojo: sin datos o conexión caída. "
+        "Los enlaces se animan mientras circulan datos: el cableado por lectura cada 1 s; la radio, 4 s tras cada uplink.")
+f_st = func(TAB_S, 620, 1180, "guardar estado de conexión", r"""
+// Nodos status: estado de los clientes OPC UA y del mqtt in (connected / disconnected).
+const s = msg.status || {};
+flow.set(msg.topic, { fill: s.fill || 'grey', text: s.text || '' });
+return null;""")
+f_tag_o = func(TAB_S, 400, 1160, "topic = st_opcua", "msg.topic = 'st_opcua'; return msg;", wires=[[f_st]])
+f_tag_m = func(TAB_S, 400, 1200, "topic = st_mqtt", "msg.topic = 'st_mqtt'; return msg;", wires=[[f_st]])
+status_in(TAB_S, 180, 1160, "estado OPC UA", [sub_cli, rd_cli], [[f_tag_o]])
+status_in(TAB_S, 180, 1200, "estado MQTT", [MQTT_UP], [[f_tag_m]])
+
+CADENA_HTML = r"""<style>
+.pfc{display:grid;grid-template-columns:minmax(100px,1fr) 64px minmax(100px,1fr) 64px minmax(100px,1fr) 64px minmax(105px,1fr) 64px minmax(120px,1.15fr);row-gap:12px;font:12px/1.3 Roboto,Arial,sans-serif;color:#222;padding:4px}
+.pfc .bx{border:2px solid #9e9e9e;border-radius:8px;padding:5px 8px;background:#fafafa;transition:background .4s,box-shadow .4s}
+.pfc .bx.ok{border-color:#43a047;background:#f1f8e9}
+.pfc .bx.warn{border-color:#fb8c00;background:#fff3e0}
+.pfc .bx.bad{border-color:#e53935;background:#ffebee}
+.pfc .bx.nuevo{box-shadow:0 0 0 4px #90caf9}
+.pfc .nv{font-size:10px;color:#666;text-transform:uppercase;letter-spacing:.4px}
+.pfc .tt{font-weight:700;font-size:13px}
+.pfc .v{font-size:18px;font-weight:700;margin:2px 0}
+.pfc .s{font-size:11px;color:#555}
+.pfc .tag{display:inline-block;border-radius:4px;padding:0 5px;margin:2px 2px 0 0;font-size:11px;font-weight:700;color:#fff;background:#9e9e9e}
+.pfc .tag.g{background:#43a047}.pfc .tag.r{background:#e53935}.pfc .tag.a{background:#fb8c00}
+.pfc .fl{display:flex;flex-direction:column;justify-content:center;font-size:10px;color:#555;text-align:center;padding:0 2px}
+.pfc .ln{position:relative;height:5px;border-radius:3px;background:#bdbdbd;overflow:hidden;margin:3px 0}
+.pfc .fl.ok .ln{background:#a5d6a7}.pfc .fl.warn .ln{background:#ffcc80}.pfc .fl.bad .ln{background:#ef9a9a}
+.pfc .fl.on .ln:after{content:'';position:absolute;top:0;left:-40%;width:40%;height:100%;background:#1e88e5;animation:pfmv .9s linear infinite}
+@keyframes pfmv{from{left:-40%}to{left:100%}}
+.pfc .fl.bad{color:#c62828;font-weight:700}
+.pfley{font-size:10px;color:#777;margin-top:6px}
+</style>
+<div class="pfc" ng-if="msg.payload">
+  <!-- camino cableado -->
+  <div class="bx" ng-class="[msg.payload.b.ok?'ok':'bad', msg.payload.b.nuevo?'nuevo':'']" style="grid-column:1;grid-row:1">
+    <div class="nv">N0 · campo</div><div class="tt">P1 · modbus-sim</div>
+    <div class="v">{{msg.payload.b.bar}} bar</div><div class="s">{{msg.payload.b.cuentas}} cuentas</div>
+  </div>
+  <div class="fl" ng-class="msg.payload.b.ok?'ok on':'bad'" style="grid-column:2;grid-row:1">Modbus TCP<div class="ln"></div>:5020</div>
+  <div class="bx" ng-class="[msg.payload.b.ok?'ok':'bad', msg.payload.b.nuevo?'nuevo':'']" style="grid-column:3;grid-row:1">
+    <div class="nv">N1 · control</div><div class="tt">OpenPLC</div>
+    <span class="tag" ng-class="msg.payload.b.marcha?'g':''">{{msg.payload.b.marcha?'EN MARCHA':'PARADA'}}</span>
+    <span class="tag r" ng-if="msg.payload.b.alarma">ALARMA &gt;818</span>
+    <div class="s" ng-if="msg.payload.b.alarma">{{msg.payload.b.r1 > 0 ? 'R1 → Odoo en ' + msg.payload.b.r1 + ' s' : 'R1 cumplida (> 10 s)'}}</div>
+    <div class="s" ng-if="!msg.payload.b.alarma">protección local activa</div>
+  </div>
+  <div class="fl" ng-class="msg.payload.b.ok?'ok on':'bad'" style="grid-column:4;grid-row:1">Modbus TCP<div class="ln"></div>:502</div>
+  <div class="bx" ng-class="msg.payload.opc.ok?'ok':'bad'" style="grid-column:5;grid-row:1">
+    <div class="nv">N2 · pasarela</div><div class="tt">opcua-py</div>
+    <div class="s">calidad: <b>{{msg.payload.b.estado}}</b></div><div class="s">antigüedad {{msg.payload.b.edad}}</div>
+  </div>
+  <div class="fl" ng-class="msg.payload.opc.ok?'ok on':'bad'" style="grid-column:6;grid-row:1">OPC UA<div class="ln"></div>:4840</div>
+  <!-- camino de radio -->
+  <div class="bx" ng-class="[msg.payload.t.est, msg.payload.t.pulso?'nuevo':'']" style="grid-column:1;grid-row:2">
+    <div class="nv">N0 · campo (radio)</div><div class="tt">Heltec V3 · TR-01</div>
+    <div class="v">{{msg.payload.t.nivel}} % · {{msg.payload.t.temp}} °C</div>
+    <span class="tag r" ng-if="msg.payload.t.aN">nivel</span><span class="tag r" ng-if="msg.payload.t.aT">temperatura</span>
+  </div>
+  <div class="fl" ng-class="[msg.payload.t.est, msg.payload.t.pulso?'on':'']" style="grid-column:2;grid-row:2">LoRa 903,9 MHz<div class="ln"></div>SF10 · ~39 s</div>
+  <div class="bx" ng-class="msg.payload.t.est" style="grid-column:3;grid-row:2">
+    <div class="nv">N2 · pasarela</div><div class="tt">LoPy4 (1 canal)</div>
+    <div class="s">RSSI {{msg.payload.t.rssi}} dBm</div><div class="s">SNR {{msg.payload.t.snr}} dB</div>
+  </div>
+  <div class="fl" ng-class="[msg.payload.t.est, msg.payload.t.pulso?'on':'']" style="grid-column:4;grid-row:2">UDP<div class="ln"></div>:1700</div>
+  <div class="bx" ng-class="msg.payload.t.est" style="grid-column:5;grid-row:2">
+    <div class="nv">N2 · servidor de red</div><div class="tt">ChirpStack l10</div>
+    <div class="s">FCnt {{msg.payload.t.fcnt}}</div><div class="s">antigüedad {{msg.payload.t.edad}}</div>
+  </div>
+  <div class="fl" ng-class="[msg.payload.mqtt.ok?'ok':'bad', msg.payload.t.pulso&&msg.payload.mqtt.ok?'on':'']" style="grid-column:6;grid-row:2">MQTT<div class="ln"></div>:1883</div>
+  <!-- convergencia -->
+  <div class="bx" ng-class="msg.payload.mqtt.ok?'ok':'warn'" style="grid-column:7;grid-row:1 / span 2;display:flex;flex-direction:column;justify-content:center">
+    <div class="nv">N2 SCADA · N3 MES</div><div class="tt">Node-RED</div>
+    <div class="s">Supervisión → planta/#</div><div class="s">Gestión → R1, R2</div>
+    <div class="s">broker: {{msg.payload.mqtt.txt || '?'}}</div>
+  </div>
+  <div class="fl" ng-class="[msg.payload.odoo.cfg?'ok':'bad', msg.payload.odoo.pulso?'on':'']" style="grid-column:8;grid-row:1 / span 2">JSON-RPC<div class="ln"></div>:8069</div>
+  <div class="bx" ng-class="[msg.payload.odoo.cfg?'ok':'bad', msg.payload.odoo.pulso?'nuevo':'']" style="grid-column:9;grid-row:1 / span 2;display:flex;flex-direction:column;justify-content:center">
+    <div class="nv">N4 · ERP</div><div class="tt">Odoo 17 · Mantenimiento</div>
+    <div class="v">{{msg.payload.odoo.ult}}</div><div class="s">{{msg.payload.odoo.motivo}}</div>
+    <div class="s" ng-if="msg.payload.odoo.ts">{{msg.payload.odoo.ts | date:'HH:mm:ss'}}</div>
+    <div class="s" ng-if="!msg.payload.odoo.cfg">faltan las credenciales</div>
+  </div>
+</div>
+<div class="pfley">Verde: dato al día · ámbar: falta al menos una trama de radio · rojo: sin datos o conexión caída ·
+barra animada: datos circulando (cableado: lectura cada 1 s; radio: 4 s tras cada uplink) · halo azul: valor nuevo.</div>"""
+ui_cad = ui_template(TAB_S, 1010, 1060, G_C, "diagrama de la cadena", 1, CADENA_HTML, w=18, h=6)
+ui_ch_b = ui_chart(TAB_S, 1010, 1100, G_B, "Presión, disparo y rearme (10 min)", 6, 0, 10, 10, 60,
+                   ("#1e88e5", "#e53935", "#fb8c00"), interp="step")
+f_cad = func(TAB_S, 620, 1080, "estado de la cadena", r"""
+const ahora = Date.now();
+const fmt = s => s === null ? '—' : (s < 120 ? s.toFixed(0) + ' s' : (s / 60).toFixed(1) + ' min');
+const B = flow.get('bomba') || {}, T = flow.get('tanque') || {};
+const ob = flow.get('bomba_origen'), ot = flow.get('tanque_ts_nodo');
+const ab = ob ? (ahora - ob) / 1000 : null, at = ot ? (ahora - ot) / 1000 : null;
+const estado = flow.get('bomba_estado') || '?';
+const okB = ab !== null && ab <= LIM_B && /^Good/.test(estado);
+const stO = flow.get('st_opcua') || {}, stM = flow.get('st_mqtt') || {};
+// radio: verde hasta ~2 periodos (90 s), ámbar hasta el límite de «sin datos», rojo después
+const estT = at === null || at > LIM_T ? 'bad' : (at > 90 ? 'warn' : 'ok');
+const desde = flow.get('alarma_desde');
+const sol = global.get('pf_ultima_sol');
+const odoo = { cfg: !!global.get('pf_odoo_cfg'), ult: sol ? '#' + sol.id + ' · ' + sol.equipo : 'sin solicitudes',
+               motivo: sol ? sol.motivo : '', ts: sol ? sol.ts : null,
+               pulso: !!sol && ahora - new Date(sol.ts).getTime() < 6000 };
+const diag = { payload: {
+  b: { ok: okB, bar: B.bar ?? '—', cuentas: B.cuentas ?? '—', marcha: !!B.marcha, alarma: !!B.alarma,
+       estado, edad: fmt(ab), nuevo: ahora - (B.cambio || 0) < 2000,
+       r1: desde ? Math.max(0, Math.ceil(10 - (ahora - desde) / 1000)) : null },
+  opc: { ok: okB && stO.fill !== 'red', txt: stO.text || '' },
+  t: { est: estT, nivel: T.nivel ?? '—', temp: T.temp ?? '—', aT: !!T.aT, aN: !!T.aN, rssi: T.rssi ?? '—',
+       snr: T.snr ?? '—', fcnt: T.fcnt ?? '—', edad: fmt(at), pulso: ahora - (T.rx || 0) < 4000 },
+  // sin estado registrado (se conectó antes de desplegar): se deduce de que lleguen ascendentes
+  mqtt: { ok: stM.fill ? stM.fill === 'green' : estT !== 'bad', txt: stM.fill ? (stM.fill === 'green' ? 'conectado' : 'desconectado') : (estT !== 'bad' ? 'recibiendo' : '?') },
+  odoo } };
+// tendencia de presión: sólo con dato al día (el hueco del gráfico ES el corte)
+const tend = okB && B.bar !== undefined ? [ { topic: 'Presión (bar)', payload: B.bar },
+  { topic: 'Disparo 8,0 bar', payload: 8.0 }, { topic: 'Rearme 7,0 bar', payload: 7.0 } ] : null;
+return [diag, tend];""".replace("LIM_B", str(LIM_BOMBA_S)).replace("LIM_T", str(LIM_TANQUE_S)),
+             outputs=2, wires=[[ui_cad], [ui_ch_b]])
+
 add(id=nid("i"), type="inject", z=TAB_S, name="cada 1 s", props=[], repeat="1", crontab="", once=True, onceDelay="2",
-    topic="", x=380, y=880, wires=[[f_ant]])
+    topic="", x=380, y=880, wires=[[f_ant, f_cad]])
 
 # enlaces hacia Gestión
 lo_b = link_out(TAB_S, 1010, 280, "a Gestión: bomba", [LIN_B])
@@ -194,13 +345,29 @@ comment(TAB_G, 300, 520, "Odoo JSON-RPC (POST /jsonrpc): login una vez -> search
 ui_sol = ui_text(TAB_G, 1500, 760, G_E, "Última solicitud", 1)
 ui_log = ui_text(TAB_G, 1500, 800, G_E, "Último evento de gestión", 2)
 pub_erp = mqtt_out(TAB_G, 1500, 720, "planta/erp/solicitud", "planta/erp/solicitud")
+HIST_HTML = r"""<style>.pfh{width:100%;border-collapse:collapse;font:12px Roboto,Arial,sans-serif}
+.pfh td{padding:3px 4px;border-bottom:1px solid #eee;vertical-align:top}.pfh td:first-child{color:#777;white-space:nowrap}
+.pfh tr.c td:last-child{color:#2e7d32;font-weight:700}.pfh tr.n td:last-child{color:#555}.pfh tr.e td:last-child{color:#c62828}</style>
+<table class="pfh"><tr ng-repeat="r in msg.payload" ng-class="r.k"><td>{{r.ts | date:'HH:mm:ss'}}</td><td>{{r.txt}}</td></tr>
+<tr ng-if="!msg.payload.length"><td></td><td>sin eventos todavía</td></tr></table>"""
+ui_hist = ui_template(TAB_G, 1500, 840, G_E, "historial de gestión", 3, HIST_HTML, w=6, h=4)
+f_hist = func(TAB_G, 1260, 840, "historial (8 últimos)", r"""
+// creadas en verde, «no se duplica» en gris, errores en rojo
+const t = String(msg.payload);
+const k = /^creada/.test(t) ? 'c' : (/error/.test(t) ? 'e' : 'n');
+const h = flow.get('hist') || [];
+h.unshift({ ts: new Date().toISOString(), txt: t, k });
+h.length = Math.min(h.length, 8);
+flow.set('hist', h);
+return { payload: h };""", wires=[[ui_hist]])
 
 f_fin = func(TAB_G, 1260, 760, "resultado create", r"""
 if (msg.payload.error) { node.warn(msg.payload.error); return [null, null, { payload: 'error create: ' + msg.payload.error.data.message }]; }
 const sol = msg.solicitud;
 const eco = { id: msg.payload.result, equipo: sol.equipo, motivo: sol.motivo, prioridad: sol.vals.priority, ts: new Date().toISOString() };
+global.set('pf_ultima_sol', eco);                         // para el diagrama de la cadena (pestaña Supervisión)
 return [{ payload: eco }, { payload: `#${eco.id} · ${eco.equipo} · ${eco.motivo}` }, { payload: 'creada la solicitud #' + eco.id }];""",
-              outputs=3, wires=[[pub_erp], [ui_sol], [ui_log]])
+              outputs=3, wires=[[pub_erp], [ui_sol], [ui_log, f_hist]])
 h_create = http(TAB_G, 1060, 760, "Odoo create", [[f_fin]])
 f_cnt = func(TAB_G, 860, 680, "¿hay abierta?", r"""
 if (msg.payload.error) { node.warn(msg.payload.error); return [null, { payload: 'error search_count' }]; }
@@ -210,7 +377,7 @@ const o = flow.get('odoo');
 msg.payload = { jsonrpc: '2.0', method: 'call', id: 3, params: { service: 'object', method: 'execute_kw',
   args: [o.db, flow.get('uid'), o.password, 'maintenance.request', 'create', [msg.solicitud.vals]] } };
 msg.headers = { 'Content-Type': 'application/json' };
-return [msg, null];""", outputs=2, wires=[[h_create], [ui_log]])
+return [msg, null];""", outputs=2, wires=[[h_create], [ui_log, f_hist]])
 h_count = http(TAB_G, 860, 600, "Odoo search_count", [[f_cnt]])
 f_q = func(TAB_G, 640, 600, "search_count", r"""
 const o = flow.get('odoo');
@@ -236,7 +403,7 @@ nodes[[n["id"] for n in nodes].index(h_login)]["wires"] = [[f_uid]]
 
 # credenciales de Odoo fuera del repositorio
 f_cred = func(TAB_G, 440, 900, "guardar credenciales", r"""
-flow.set('odoo', msg.payload); flow.set('uid', null);
+flow.set('odoo', msg.payload); flow.set('uid', null); global.set('pf_odoo_cfg', true);
 node.status({ fill: 'green', shape: 'dot', text: 'Odoo: base ' + msg.payload.db });
 return null;""")
 add(id=nid("j"), type="json", z=TAB_G, name="", property="payload", action="obj", pretty=False, x=290, y=900, wires=[[f_cred]])
