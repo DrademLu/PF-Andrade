@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PF · Del campo al ERP en 3D</title>
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<div id="escena"></div>
+
+<header id="cabecera">
+  <h1>Del campo al ERP</h1>
+  <p>Modbus TCP · OPC UA · LoRaWAN · MQTT · Node-RED · Odoo — pirámide IEC 62264-1</p>
+</header>
+
+<div id="modo" class="demo">conectando con Node-RED…</div>
+
+<aside id="panel" class="oculto">
+  <button id="cerrar" title="Cerrar (Esc)">×</button>
+  <div id="p-nivel" class="chip"></div>
+  <h2 id="p-titulo"></h2>
+  <div id="p-sub"></div>
+  <dl id="p-ficha"></dl>
+  <p id="p-desc"></p>
+  <ul id="p-datos"></ul>
+  <div id="p-caps"></div>
+</aside>
+
+<div id="leyenda"></div>
+
+<nav id="recorrido"></nav>
+
+<div id="visor" class="oculto">
+  <figure><img id="v-img" alt=""><figcaption id="v-pie"></figcaption></figure>
+  <span class="ayuda">clic o Esc para cerrar · ← → otra captura</span>
+</div>
+
+<div id="ayuda">arrastra para girar · rueda para acercar · clic en un equipo para ver sus evidencias · ← → recorrido F0–F6</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

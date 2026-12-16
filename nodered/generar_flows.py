@@ -323,8 +323,19 @@ const diag = { payload: {
 // tendencia de presión: sólo con dato al día (el hueco del gráfico ES el corte)
 const tend = okB && B.bar !== undefined ? [ { topic: 'Presión (bar)', payload: B.bar },
   { topic: 'Disparo 8,0 bar', payload: 8.0 }, { topic: 'Rearme 7,0 bar', payload: 7.0 } ] : null;
+flow.set('diag', diag.payload);                            // lo sirve GET /pf/estado (presentación 3D)
 return [diag, tend];""".replace("LIM_B", str(LIM_BOMBA_S)).replace("LIM_T", str(LIM_TANQUE_S)),
              outputs=2, wires=[[ui_cad], [ui_ch_b]])
+
+# estado de la cadena en JSON, de solo lectura, para presentacion/ (escena 3D)
+comment(TAB_S, 230, 1260, "GET /pf/estado: estado de la cadena en JSON (solo lectura) para la escena 3D de presentacion/")
+http_resp = add(id=nid("hr"), type="http response", z=TAB_S, name="", statusCode="", headers={}, x=830, y=1300, wires=[])
+f_est = func(TAB_S, 620, 1300, "estado (JSON)", r"""
+msg.payload = Object.assign({ ts: new Date().toISOString() }, flow.get('diag') || {});
+msg.headers = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
+return msg;""", wires=[[http_resp]])
+add(id=nid("hi"), type="http in", z=TAB_S, name="", url="/pf/estado", method="get", upload=False, swaggerDoc="",
+    x=400, y=1300, wires=[[f_est]])
 
 add(id=nid("i"), type="inject", z=TAB_S, name="cada 1 s", props=[], repeat="1", crontab="", once=True, onceDelay="2",
     topic="", x=380, y=880, wires=[[f_ant, f_cad]])

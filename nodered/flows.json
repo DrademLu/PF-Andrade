@@ -225,7 +225,7 @@
     "pft005"
    ],
    [
-    "pflo039"
+    "pflo043"
    ]
   ]
  },
@@ -570,7 +570,7 @@
     "pft019"
    ],
    [
-    "pflo040"
+    "pflo044"
    ],
    [
     "pfch020"
@@ -876,7 +876,7 @@
   "type": "function",
   "z": "pfTabSup",
   "name": "estado de la cadena",
-  "func": "\nconst ahora = Date.now();\nconst fmt = s => s === null ? '—' : (s < 120 ? s.toFixed(0) + ' s' : (s / 60).toFixed(1) + ' min');\nconst B = flow.get('bomba') || {}, T = flow.get('tanque') || {};\nconst ob = flow.get('bomba_origen'), ot = flow.get('tanque_ts_nodo');\nconst ab = ob ? (ahora - ob) / 1000 : null, at = ot ? (ahora - ot) / 1000 : null;\nconst estado = flow.get('bomba_estado') || '?';\nconst okB = ab !== null && ab <= 5 && /^Good/.test(estado);\nconst stO = flow.get('st_opcua') || {}, stM = flow.get('st_mqtt') || {};\n// radio: verde hasta ~2 periodos (90 s), ámbar hasta el límite de «sin datos», rojo después\nconst estT = at === null || at > 210 ? 'bad' : (at > 90 ? 'warn' : 'ok');\nconst desde = flow.get('alarma_desde');\nconst sol = global.get('pf_ultima_sol');\nconst odoo = { cfg: !!global.get('pf_odoo_cfg'), ult: sol ? '#' + sol.id + ' · ' + sol.equipo : 'sin solicitudes',\n               motivo: sol ? sol.motivo : '', ts: sol ? sol.ts : null,\n               pulso: !!sol && ahora - new Date(sol.ts).getTime() < 6000 };\nconst diag = { payload: {\n  b: { ok: okB, bar: B.bar ?? '—', cuentas: B.cuentas ?? '—', marcha: !!B.marcha, alarma: !!B.alarma,\n       estado, edad: fmt(ab), nuevo: ahora - (B.cambio || 0) < 2000,\n       r1: desde ? Math.max(0, Math.ceil(10 - (ahora - desde) / 1000)) : null },\n  opc: { ok: okB && stO.fill !== 'red', txt: stO.text || '' },\n  t: { est: estT, nivel: T.nivel ?? '—', temp: T.temp ?? '—', aT: !!T.aT, aN: !!T.aN, rssi: T.rssi ?? '—',\n       snr: T.snr ?? '—', fcnt: T.fcnt ?? '—', edad: fmt(at), pulso: ahora - (T.rx || 0) < 4000 },\n  // sin estado registrado (se conectó antes de desplegar): se deduce de que lleguen ascendentes\n  mqtt: { ok: stM.fill ? stM.fill === 'green' : estT !== 'bad', txt: stM.fill ? (stM.fill === 'green' ? 'conectado' : 'desconectado') : (estT !== 'bad' ? 'recibiendo' : '?') },\n  odoo } };\n// tendencia de presión: sólo con dato al día (el hueco del gráfico ES el corte)\nconst tend = okB && B.bar !== undefined ? [ { topic: 'Presión (bar)', payload: B.bar },\n  { topic: 'Disparo 8,0 bar', payload: 8.0 }, { topic: 'Rearme 7,0 bar', payload: 7.0 } ] : null;\nreturn [diag, tend];",
+  "func": "\nconst ahora = Date.now();\nconst fmt = s => s === null ? '—' : (s < 120 ? s.toFixed(0) + ' s' : (s / 60).toFixed(1) + ' min');\nconst B = flow.get('bomba') || {}, T = flow.get('tanque') || {};\nconst ob = flow.get('bomba_origen'), ot = flow.get('tanque_ts_nodo');\nconst ab = ob ? (ahora - ob) / 1000 : null, at = ot ? (ahora - ot) / 1000 : null;\nconst estado = flow.get('bomba_estado') || '?';\nconst okB = ab !== null && ab <= 5 && /^Good/.test(estado);\nconst stO = flow.get('st_opcua') || {}, stM = flow.get('st_mqtt') || {};\n// radio: verde hasta ~2 periodos (90 s), ámbar hasta el límite de «sin datos», rojo después\nconst estT = at === null || at > 210 ? 'bad' : (at > 90 ? 'warn' : 'ok');\nconst desde = flow.get('alarma_desde');\nconst sol = global.get('pf_ultima_sol');\nconst odoo = { cfg: !!global.get('pf_odoo_cfg'), ult: sol ? '#' + sol.id + ' · ' + sol.equipo : 'sin solicitudes',\n               motivo: sol ? sol.motivo : '', ts: sol ? sol.ts : null,\n               pulso: !!sol && ahora - new Date(sol.ts).getTime() < 6000 };\nconst diag = { payload: {\n  b: { ok: okB, bar: B.bar ?? '—', cuentas: B.cuentas ?? '—', marcha: !!B.marcha, alarma: !!B.alarma,\n       estado, edad: fmt(ab), nuevo: ahora - (B.cambio || 0) < 2000,\n       r1: desde ? Math.max(0, Math.ceil(10 - (ahora - desde) / 1000)) : null },\n  opc: { ok: okB && stO.fill !== 'red', txt: stO.text || '' },\n  t: { est: estT, nivel: T.nivel ?? '—', temp: T.temp ?? '—', aT: !!T.aT, aN: !!T.aN, rssi: T.rssi ?? '—',\n       snr: T.snr ?? '—', fcnt: T.fcnt ?? '—', edad: fmt(at), pulso: ahora - (T.rx || 0) < 4000 },\n  // sin estado registrado (se conectó antes de desplegar): se deduce de que lleguen ascendentes\n  mqtt: { ok: stM.fill ? stM.fill === 'green' : estT !== 'bad', txt: stM.fill ? (stM.fill === 'green' ? 'conectado' : 'desconectado') : (estT !== 'bad' ? 'recibiendo' : '?') },\n  odoo } };\n// tendencia de presión: sólo con dato al día (el hueco del gráfico ES el corte)\nconst tend = okB && B.bar !== undefined ? [ { topic: 'Presión (bar)', payload: B.bar },\n  { topic: 'Disparo 8,0 bar', payload: 8.0 }, { topic: 'Rearme 7,0 bar', payload: 7.0 } ] : null;\nflow.set('diag', diag.payload);                            // lo sirve GET /pf/estado (presentación 3D)\nreturn [diag, tend];",
   "outputs": 2,
   "timeout": 0,
   "noerr": 0,
@@ -895,7 +895,65 @@
   ]
  },
  {
-  "id": "pfi038",
+  "id": "pfc038",
+  "type": "comment",
+  "z": "pfTabSup",
+  "name": "GET /pf/estado: estado de la cadena en JSON (solo lectura) para la escena 3D de presentacion/",
+  "info": "",
+  "x": 230,
+  "y": 1260,
+  "wires": []
+ },
+ {
+  "id": "pfhr039",
+  "type": "http response",
+  "z": "pfTabSup",
+  "name": "",
+  "statusCode": "",
+  "headers": {},
+  "x": 830,
+  "y": 1300,
+  "wires": []
+ },
+ {
+  "id": "pff040",
+  "type": "function",
+  "z": "pfTabSup",
+  "name": "estado (JSON)",
+  "func": "\nmsg.payload = Object.assign({ ts: new Date().toISOString() }, flow.get('diag') || {});\nmsg.headers = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };\nreturn msg;",
+  "outputs": 1,
+  "timeout": 0,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 620,
+  "y": 1300,
+  "wires": [
+   [
+    "pfhr039"
+   ]
+  ]
+ },
+ {
+  "id": "pfhi041",
+  "type": "http in",
+  "z": "pfTabSup",
+  "name": "",
+  "url": "/pf/estado",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 400,
+  "y": 1300,
+  "wires": [
+   [
+    "pff040"
+   ]
+  ]
+ },
+ {
+  "id": "pfi042",
   "type": "inject",
   "z": "pfTabSup",
   "name": "cada 1 s",
@@ -915,7 +973,7 @@
   ]
  },
  {
-  "id": "pflo039",
+  "id": "pflo043",
   "type": "link out",
   "z": "pfTabSup",
   "name": "a Gestión: bomba",
@@ -928,7 +986,7 @@
   "wires": []
  },
  {
-  "id": "pflo040",
+  "id": "pflo044",
   "type": "link out",
   "z": "pfTabSup",
   "name": "a Gestión: tanque",
@@ -941,7 +999,7 @@
   "wires": []
  },
  {
-  "id": "pfc041",
+  "id": "pfc045",
   "type": "comment",
   "z": "pfTabGes",
   "name": "R1 (bomba): Bombeo.Alarma = 1 durante más de 10 s -> solicitud correctiva sobre B-101, prioridad '3'",
@@ -951,7 +1009,7 @@
   "wires": []
  },
  {
-  "id": "pfc042",
+  "id": "pfc046",
   "type": "comment",
   "z": "pfTabGes",
   "name": "R2 (tanque): ascendente con alarma_temp o alarma_nivel -> solicitud correctiva sobre TR-01, prioridad '2'",
@@ -961,7 +1019,7 @@
   "wires": []
  },
  {
-  "id": "pfc043",
+  "id": "pfc047",
   "type": "comment",
   "z": "pfTabGes",
   "name": "Odoo JSON-RPC (POST /jsonrpc): login una vez -> search_count (antirrepetición) -> create",
@@ -971,7 +1029,7 @@
   "wires": []
  },
  {
-  "id": "pft044",
+  "id": "pft048",
   "type": "ui_text",
   "z": "pfTabGes",
   "group": "pfUiGE",
@@ -988,7 +1046,7 @@
   "wires": []
  },
  {
-  "id": "pft045",
+  "id": "pft049",
   "type": "ui_text",
   "z": "pfTabGes",
   "group": "pfUiGE",
@@ -1005,7 +1063,7 @@
   "wires": []
  },
  {
-  "id": "pfo046",
+  "id": "pfo050",
   "type": "mqtt out",
   "z": "pfTabGes",
   "name": "planta/erp/solicitud",
@@ -1018,7 +1076,7 @@
   "wires": []
  },
  {
-  "id": "pftp047",
+  "id": "pftp051",
   "type": "ui_template",
   "z": "pfTabGes",
   "group": "pfUiGE",
@@ -1039,7 +1097,7 @@
   ]
  },
  {
-  "id": "pff048",
+  "id": "pff052",
   "type": "function",
   "z": "pfTabGes",
   "name": "historial (8 últimos)",
@@ -1054,12 +1112,12 @@
   "y": 840,
   "wires": [
    [
-    "pftp047"
+    "pftp051"
    ]
   ]
  },
  {
-  "id": "pff049",
+  "id": "pff053",
   "type": "function",
   "z": "pfTabGes",
   "name": "resultado create",
@@ -1074,19 +1132,19 @@
   "y": 760,
   "wires": [
    [
-    "pfo046"
+    "pfo050"
    ],
    [
-    "pft044"
+    "pft048"
    ],
    [
-    "pft045",
-    "pff048"
+    "pft049",
+    "pff052"
    ]
   ]
  },
  {
-  "id": "pfh050",
+  "id": "pfh054",
   "type": "http request",
   "z": "pfTabGes",
   "name": "Odoo create",
@@ -1105,12 +1163,12 @@
   "y": 760,
   "wires": [
    [
-    "pff049"
+    "pff053"
    ]
   ]
  },
  {
-  "id": "pff051",
+  "id": "pff055",
   "type": "function",
   "z": "pfTabGes",
   "name": "¿hay abierta?",
@@ -1125,16 +1183,16 @@
   "y": 680,
   "wires": [
    [
-    "pfh050"
+    "pfh054"
    ],
    [
-    "pft045",
-    "pff048"
+    "pft049",
+    "pff052"
    ]
   ]
  },
  {
-  "id": "pfh052",
+  "id": "pfh056",
   "type": "http request",
   "z": "pfTabGes",
   "name": "Odoo search_count",
@@ -1153,12 +1211,12 @@
   "y": 600,
   "wires": [
    [
-    "pff051"
+    "pff055"
    ]
   ]
  },
  {
-  "id": "pff053",
+  "id": "pff057",
   "type": "function",
   "z": "pfTabGes",
   "name": "search_count",
@@ -1173,12 +1231,12 @@
   "y": 600,
   "wires": [
    [
-    "pfh052"
+    "pfh056"
    ]
   ]
  },
  {
-  "id": "pff054",
+  "id": "pff058",
   "type": "function",
   "z": "pfTabGes",
   "name": "guardar uid",
@@ -1193,12 +1251,12 @@
   "y": 680,
   "wires": [
    [
-    "pff053"
+    "pff057"
    ]
   ]
  },
  {
-  "id": "pfh055",
+  "id": "pfh059",
   "type": "http request",
   "z": "pfTabGes",
   "name": "Odoo login",
@@ -1217,12 +1275,12 @@
   "y": 680,
   "wires": [
    [
-    "pff054"
+    "pff058"
    ]
   ]
  },
  {
-  "id": "pff056",
+  "id": "pff060",
   "type": "function",
   "z": "pfTabGes",
   "name": "¿uid?",
@@ -1237,15 +1295,15 @@
   "y": 600,
   "wires": [
    [
-    "pfh055"
+    "pfh059"
    ],
    [
-    "pff053"
+    "pff057"
    ]
   ]
  },
  {
-  "id": "pff057",
+  "id": "pff061",
   "type": "function",
   "z": "pfTabGes",
   "name": "guardar credenciales",
@@ -1263,7 +1321,7 @@
   ]
  },
  {
-  "id": "pfj058",
+  "id": "pfj062",
   "type": "json",
   "z": "pfTabGes",
   "name": "",
@@ -1274,12 +1332,12 @@
   "y": 900,
   "wires": [
    [
-    "pff057"
+    "pff061"
    ]
   ]
  },
  {
-  "id": "pfr059",
+  "id": "pfr063",
   "type": "file in",
   "z": "pfTabGes",
   "name": "/data/odoo_credenciales.json",
@@ -1294,12 +1352,12 @@
   "y": 860,
   "wires": [
    [
-    "pfj058"
+    "pfj062"
    ]
   ]
  },
  {
-  "id": "pfi060",
+  "id": "pfi064",
   "type": "inject",
   "z": "pfTabGes",
   "name": "al arrancar",
@@ -1313,12 +1371,12 @@
   "y": 820,
   "wires": [
    [
-    "pfr059"
+    "pfr063"
    ]
   ]
  },
  {
-  "id": "pff061",
+  "id": "pff065",
   "type": "function",
   "z": "pfTabGes",
   "name": "R1 -> solicitud B-101",
@@ -1333,12 +1391,12 @@
   "y": 120,
   "wires": [
    [
-    "pff056"
+    "pff060"
    ]
   ]
  },
  {
-  "id": "pftr062",
+  "id": "pftr066",
   "type": "trigger",
   "z": "pfTabGes",
   "name": "sostenida > 10 s",
@@ -1358,12 +1416,12 @@
   "y": 120,
   "wires": [
    [
-    "pff061"
+    "pff065"
    ]
   ]
  },
  {
-  "id": "pff063",
+  "id": "pff067",
   "type": "function",
   "z": "pfTabGes",
   "name": "alarma 0 -> cancelar",
@@ -1378,12 +1436,12 @@
   "y": 180,
   "wires": [
    [
-    "pftr062"
+    "pftr066"
    ]
   ]
  },
  {
-  "id": "pfsw064",
+  "id": "pfsw068",
   "type": "switch",
   "z": "pfTabGes",
   "name": "Alarma 1 / 0",
@@ -1408,10 +1466,10 @@
   "y": 140,
   "wires": [
    [
-    "pftr062"
+    "pftr066"
    ],
    [
-    "pff063"
+    "pff067"
    ]
   ]
  },
@@ -1421,18 +1479,18 @@
   "z": "pfTabGes",
   "name": "de Supervisión: bomba",
   "links": [
-   "pflo039"
+   "pflo043"
   ],
   "x": 100,
   "y": 140,
   "wires": [
    [
-    "pfsw064"
+    "pfsw068"
    ]
   ]
  },
  {
-  "id": "pff065",
+  "id": "pff069",
   "type": "function",
   "z": "pfTabGes",
   "name": "R2 -> solicitud TR-01",
@@ -1447,7 +1505,7 @@
   "y": 360,
   "wires": [
    [
-    "pff056"
+    "pff060"
    ]
   ]
  },
@@ -1457,18 +1515,18 @@
   "z": "pfTabGes",
   "name": "de Supervisión: tanque",
   "links": [
-   "pflo040"
+   "pflo044"
   ],
   "x": 100,
   "y": 360,
   "wires": [
    [
-    "pff065"
+    "pff069"
    ]
   ]
  },
  {
-  "id": "pff066",
+  "id": "pff070",
   "type": "function",
   "z": "pfTabGes",
   "name": "solicitud de prueba",
@@ -1483,12 +1541,12 @@
   "y": 440,
   "wires": [
    [
-    "pff056"
+    "pff060"
    ]
   ]
  },
  {
-  "id": "pfi067",
+  "id": "pfi071",
   "type": "inject",
   "z": "pfTabGes",
   "name": "Paso 33: prueba",
@@ -1502,7 +1560,7 @@
   "y": 440,
   "wires": [
    [
-    "pff066"
+    "pff070"
    ]
   ]
  }
