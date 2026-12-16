@@ -15,5 +15,5 @@
     \item Las tramas vacías que el nodo envía para devolver respuestas MAC aparecen en ChirpStack como \cod{UPLINK\_CODEC ERROR}, porque el decodificador espera 9~bytes. Son esperables; el decodificador podría devolver un objeto vacío para ellas.
     \item Abrir el monitor serie del Arduino IDE reinicia la Heltec (líneas DTR/RTS) y la obliga a unirse otra vez. Para la consola se usó un script que abre el puerto sin activarlas.
     \item Se corrigieron tres fallos del entorno que no forman parte del diseño (Sección~\ref{sec:desviaciones}).
-    \item \pendiente{declaración de autoría: origen del código (scripts, flujos y firmware; quién los escribió y cuándo, por ejemplo en la fase en pareja o en el banco virtual) y herramientas de asistencia usadas, según el reglamento.}
+    \item \textbf{Autoría y herramientas.} Los scripts de prueba, los flujos de Node-RED, la lógica del PLC y la documentación del repositorio se desarrollaron con la asistencia de una herramienta de IA generativa (Claude, de Anthropic). Todas las pruebas las ejecutó el autor en su equipo, y todos los valores, tablas y capturas de este informe son mediciones propias registradas en la bitácora del repositorio. \pendiente{revisar esta declaración y ajustarla si parte del código viene de la fase en pareja o de otra persona.}
 \end{itemize}
