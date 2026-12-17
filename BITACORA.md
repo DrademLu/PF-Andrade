@@ -311,8 +311,7 @@ Resumen con `otlab/resumen_pcap.sh`.
   - PF.7 (a) bomba, (b) tanque, (c) Odoo R1/R2 y (d) fallos;
   - PF.8, pirámide por niveles IEC 62264-1 con IP, puerto y protocolo.
 
-### F5_11 y guía de Claudia (22:23–22:35 UTC)
-- Guía de Claudia reescrita para el ot-lab con LoRaWAN real (commit `df65b51`).
+### F5_11 (22:23–22:35 UTC)
 - **F5_11:**
   - Primer intento: #8 en Reparado; disparo (880) a las 22:23:48.625 → **#9** a las 22:23:59. La terminal capturada era la del tópico `event/up`, no la de `planta/erp/solicitud` (`descartadas/F5_11_descartada_topico_up.png`). Los comandos de campo quedaron en `F5_11a_campo_disparo_sol9.png`.
   - Segundo intento: con la #9 aún abierta, el disparo de las 22:28:05.642 **no** creó solicitud (antirrepetición correcta).

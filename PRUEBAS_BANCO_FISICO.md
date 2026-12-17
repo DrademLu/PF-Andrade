@@ -4,7 +4,7 @@ Esta lista sirve para el día del banco. Cada prueba indica qué hacer, qué res
 
 Anota cada resultado (✔ / ✘, valor leído y hora) en la columna **Real**. Esas notas alimentan las Tablas PF.7 y PF.8 del informe.
 
-> Antes de empezar: haz el **arranque de la guía** (§2 de `GUIA_PF_Claudia.md`) y revisa la lista del §10. Ten Wireshark capturando en el adaptador del banco desde el principio: así no hace falta repetir nada.
+> Antes de empezar: arranca el entorno (sección «Entorno (Docker)» de `CLAUDE.md`) y revisa allí las averías conocidas. Ten Wireshark capturando en el adaptador del banco desde el principio: así no hace falta repetir nada.
 
 ---
 

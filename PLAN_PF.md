@@ -59,4 +59,4 @@
 4. **¿Qué broker?** El ot-lab trae `mosquitto` (172.28.0.60) y ChirpStack usa `tab-broker` (192.168.1.50).
    - Se puede dejar como está: Node-RED ya está en las dos redes.
    - O se puede apuntar ChirpStack a uno solo.
-5. **Autoría:** informe individual de Luis. Claudia tendrá su propia guía para reproducirlo.
+5. **Autoría:** informe individual de Luis.

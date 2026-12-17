@@ -9,7 +9,7 @@
 # Qué se ve: el PLC dispara, la cuenta atrás de R1, la solicitud creada (o «no se duplica» si ya hay una
 # abierta de B-101), el mensaje en planta/erp/solicitud y el rearme. Para que se CREE una solicitud, la
 # anterior de B-101 tiene que estar en Reparado en Odoo.
-# Requiere: ot-lab, tab-broker, Odoo l11 y el contenedor auxiliar campo-pf (ver GUIA_PF_Claudia.md).
+# Requiere: ot-lab, tab-broker, Odoo l11 y el contenedor auxiliar campo-pf (python:3.12-slim en la red ot-lab_ot-lab, con otlab/ montado en /w).
 param([int]$Valor = 880, [int]$Sostener = 25, [switch]$SinRearme)
 $ErrorActionPreference = "Continue"
 $NR = "http://localhost:1880"

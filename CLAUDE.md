@@ -1,6 +1,6 @@
 # Proyecto final PF — Informática Industrial (Universidad de Cuenca)
 
-Responder siempre en **español**. El PF es **individual, de Luis Antonio Andrade** (maestría MCIE). Claudia Estefanía Padilla Guamán hace el suyo aparte y tiene su propia guía. El docente es Pablo Barbecho.
+Responder siempre en **español**. El PF es **individual, de Luis Antonio Andrade** (maestría MCIE). El docente es Pablo Barbecho.
 
 > **Cambio de alcance (2026-12-14).** Ya no hacen falta el Controllino ni el PLC 14. El PF recorre la pirámide sobre los contenedores del ot-lab (Taller 5: Modbus/OpenPLC, OPC UA, SCADA, tráfico y honeypot) y usa LoRaWAN real (nodos Heltec y gateway LoPy4) para el tanque. El plan vigente está en `PLAN_PF.md`; lo que sigue debajo describe el diseño anterior y se irá actualizando. Las referencias son `Taller2_Practicas_guiadas_otlab_INI.pdf` y `AndradeLuisRetoEnClase.pdf`, que muestra el formato del informe.
 
@@ -22,7 +22,6 @@ Reglas de diseño del enunciado:
 - Node-RED y Odoo solo informan y proponen.
 
 ## Archivos
-- `GUIA_PF_Claudia.md` explica la instalación desde cero y los pasos de cada fase (F0–F6). **Léela antes de proponer cambios.**
 - `PRUEBAS_BANCO_FISICO.md` es la lista de pruebas del banco, con el resultado esperado y el obtenido en el banco virtual.
 - Firmware:
   - `firmware/Controllino_Bombeo/` es el servidor Modbus TCP con la lógica de la bomba. Placa *CONTROLLINO MEGA*.
