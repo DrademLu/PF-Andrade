@@ -66,7 +66,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1020; col
   border-left: 3px solid #5c6bc0; animation: entra .5s ease-out; }
 #eventos li time { color: #8ea0c4; margin-right: 6px; font-family: Consolas, monospace; }
 #eventos li.radio { border-color: #69f0ae; } #eventos li.mal { border-color: #ff5252; }
-#eventos li.bien { border-color: #66bb6a; } #eventos li.odoo { border-color: #ce93d8; }
+#eventos li.bien { border-color: #66bb6a; } #eventos li.nodup { border-color: #ffb300; } #eventos li.odoo { border-color: #ce93d8; }
 @keyframes entra { from { opacity: 0; transform: translateX(-20px); } }
 
 /* leyenda de protocolos */

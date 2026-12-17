@@ -299,7 +299,7 @@ function moverPaquetes(dt) {
 
 // ------------------------------------------------------------------ estado (en vivo o demostración)
 const modo = document.getElementById('modo');
-let estado = null, vivo = false, ant = {}, ultimoAtaque = -1e9;
+let estado = null, vivo = false, ant = {}, ultimoAtaque = -1e9, ultimoNoDup = -1e9;
 const demo = { t0: performance.now(), nsol: 0, ciclo: -1, ult: null, ts: null };
 function estadoDemo() {
   const s = (performance.now() - demo.t0) / 1000, c = s % 60, n = Math.floor(s / 60);
@@ -344,7 +344,20 @@ function aplicarEstado(s) {
   poner('chirp', t.est, `FCnt ${t.fcnt} · hace ${t.edad}`);
   poner('broker', s.mqtt.ok ? 'ok' : 'bad', s.mqtt.txt || '');
   poner('scada', b.ok && t.est !== 'bad' ? 'ok' : 'warn', b.ok ? (t.est === 'bad' ? 'tanque SIN DATOS' : 'tablero /ui') : 'bomba SIN DATOS');
-  poner('mes', b.alarma ? 'warn' : 'ok', b.alarma && b.r1 > 0 ? `R1: ${b.r1} s para la solicitud` : 'R1 · R2');
+  // antirrepetición: último evento de Gestión (creada / no se duplica / error)
+  const ev = s.odoo.ev;
+  if (ev && ev.ts !== ant.evTs && ant.evTs !== undefined) {
+    if (ev.k === 'n') {
+      const m = /^(\S+): ya hay (\d+)/.exec(ev.txt) || [];
+      lanzar(RUTAS.erp, 0xffb300);
+      setTimeout(() => gem.tarjeta('No se duplica', ` ya tiene ${m[2] || 1} abierta`, 'nodup'), 1300);
+      gem.evento(`<b>Odoo: no se duplica</b> · ${m[1] || ''} ya tiene ${m[2] || 1} solicitud abierta (search_count > 0)`, 'nodup');
+      ultimoNoDup = performance.now();
+    } else if (ev.k === 'e') gem.evento(`<b>Gestión: ${ev.txt}</b>`, 'mal');
+  }
+  const noDup = performance.now() - ultimoNoDup < 8000;
+  poner('mes', b.alarma || noDup ? 'warn' : 'ok', noDup ? 'antirrepetición: no se duplica'
+        : b.alarma && b.r1 > 0 ? `R1: ${b.r1} s para la solicitud` : 'R1 · R2');
   poner('odoo', s.odoo.cfg ? 'ok' : 'bad', s.odoo.ult);
   // seguridad: tráfico registrado por el honeypot (vigia_conpot.py -> Node-RED -> /pf/estado)
   const seg = s.seg || { n: 0 };
@@ -365,7 +378,7 @@ function aplicarEstado(s) {
     lanzar(RUTAS.erp); setTimeout(() => lanzar(RUTAS.eco), 1300);
   }
   gem.actualizar(s, ant, ant.alarma === undefined);
-  ant = { alarma: b.alarma, fcnt: t.fcnt, ult: s.odoo.ult, ok: b.ok, est: t.est, segN: seg.n };
+  ant = { alarma: b.alarma, fcnt: t.fcnt, ult: s.odoo.ult, ok: b.ok, est: t.est, segN: seg.n, evTs: ev ? ev.ts : null };
 }
 sondear(); setInterval(sondear, 1000);
 // abrir directamente en un paso: presentacion/#F3

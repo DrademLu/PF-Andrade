@@ -309,7 +309,8 @@ const desde = flow.get('alarma_desde');
 const sol = global.get('pf_ultima_sol');
 const odoo = { cfg: !!global.get('pf_odoo_cfg'), ult: sol ? '#' + sol.id + ' · ' + sol.equipo : 'sin solicitudes',
                motivo: sol ? sol.motivo : '', ts: sol ? sol.ts : null,
-               pulso: !!sol && ahora - new Date(sol.ts).getTime() < 6000 };
+               pulso: !!sol && ahora - new Date(sol.ts).getTime() < 6000,
+               ev: global.get('pf_ultimo_evento') || null };      // último evento de Gestión (creada / no se duplica / error)
 const diag = { payload: {
   b: { ok: okB, bar: B.bar ?? '—', cuentas: B.cuentas ?? '—', marcha: !!B.marcha, alarma: !!B.alarma,
        estado, edad: fmt(ab), nuevo: ahora - (B.cambio || 0) < 2000,
@@ -386,6 +387,7 @@ const t = String(msg.payload);
 const k = /^creada/.test(t) ? 'c' : (/error/.test(t) ? 'e' : 'n');
 const h = flow.get('hist') || [];
 h.unshift({ ts: new Date().toISOString(), txt: t, k });
+global.set('pf_ultimo_evento', h[0]);                    // para /pf/estado (presentación 3D)
 h.length = Math.min(h.length, 8);
 flow.set('hist', h);
 return { payload: h };""", wires=[[ui_hist]])

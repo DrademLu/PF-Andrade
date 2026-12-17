@@ -186,11 +186,11 @@ export class Gemelo {
   }
 
   // ------------------------------------------------------------ tarjetas de Odoo
-  tarjeta(txt, sub) {
-    const l = lienzo(420, 130), g = l.g;
-    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(4, 4, 412, 122, 14); g.fill();
-    g.fillStyle = '#714b67'; g.beginPath(); g.roundRect(4, 4, 14, 122, [14, 0, 0, 14]); g.fill();
-    g.fillStyle = '#263238'; g.font = 'bold 34px Segoe UI'; g.fillText(txt, 32, 54);
+  tarjeta(txt, sub, tipo = 'creada') {
+    const l = lienzo(420, 130), g = l.g, nd = tipo === 'nodup';
+    g.fillStyle = nd ? '#fff3e0' : '#fff'; g.beginPath(); g.roundRect(4, 4, 412, 122, 14); g.fill();
+    g.fillStyle = nd ? '#fb8c00' : '#714b67'; g.beginPath(); g.roundRect(4, 4, 14, 122, [14, 0, 0, 14]); g.fill();
+    g.fillStyle = nd ? '#e65100' : '#263238'; g.font = 'bold 34px Segoe UI'; g.fillText((nd ? '↺ ' : '') + txt, 32, 54);
     g.fillStyle = '#607d8b'; g.font = '20px Segoe UI'; g.fillText(sub.slice(0, 34), 32, 96);
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: l.tex, transparent: true, depthWrite: false }));
     m.scale.set(4.2, 1.3, 1); m.position.copy(this.odooPos); this.scene.add(m);
