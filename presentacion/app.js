@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from './vendor/CSS2DRenderer.js';
+import { Gemelo } from './gemelo.js';
 
 const EV = '../Evidencias/';
 const URL_ESTADO = 'http://localhost:1880/pf/estado';
@@ -70,7 +71,7 @@ const EQ = {
     desc: 'Recibe las solicitudes correctivas de B-101 y TR-01. Solo informa y propone: no controla nada.',
     datos: ['Una sola solicitud abierta por equipo', 'Cerrada (Reparado) y repetida: se crea una nueva'],
     caps: ['F5_04.png', 'F5_12_odoo_B101_una_abierta.png', 'F5_09_tanque_sol7.png', 'F5_08b_odoo_6_y_5_abiertas.png'] },
-  conpot: { nombre: 'Conpot', sub: 'honeypot · seguridad transversal', nivel: 1, pos: [25, 3], color: 0xff5252, fuera: true,
+  conpot: { nombre: 'Conpot', sub: 'honeypot · seguridad transversal', nivel: 1, pos: [27, 6], color: 0xff5252, fuera: true,
     ficha: { 'IP': '172.28.0.90', 'Servicios': 'Modbus :5020 · S7 :10201' },
     desc: 'Señuelo en la red OT: registra el reconocimiento y los ataques.',
     datos: ['H1: reconocimiento con nmap', 'H2: ataque Modbus y su registro en el log'],
@@ -94,6 +95,9 @@ const LEYENDA = [['modbus', 'Modbus TCP'], ['opcua', 'OPC UA'], ['lora', 'LoRaWA
                  ['mqtt', 'MQTT'], ['rpc', 'JSON-RPC (Odoo)']];
 
 const RECORRIDO = [
+  { id: 'Vivo', t: 'Proceso en tiempo real', foco: null, caps: [],
+    vista: { pos: [0, 8.5, 33], target: [0, 3.2, 2] },
+    txt: 'Gemelo digital alimentado por Node-RED cada segundo: el manómetro y el impulsor siguen a la bomba EB-01; el agua del tanque TR-01 sube o baja con cada uplink. Las pantallas muestran la tendencia y la lista de la izquierda, los eventos.' },
   { id: 'Vista', t: 'Vista general', foco: null,
     txt: 'Dos caminos que terminan en Odoo: el cableado (bomba, izquierda) y el de radio (tanque, derecha). Se juntan en Node-RED.',
     caps: ['../ReporteLatex/Img/piramide_pf.png'] },
@@ -241,6 +245,13 @@ for (const l of ENL) {
 }
 const enl = k => ENL.find(l => l.clave === k);
 
+// gemelo digital: bomba y tanque en la franja N0, tendencias a los lados, tarjetas desde Odoo
+const gem = new Gemelo(scene, {
+  bomba: new THREE.Vector3(-17, yNivel(0) + 0.18, 3), tanque: new THREE.Vector3(17, yNivel(0) + 0.18, 3),
+  odoo: posEq('odoo'),
+  pantallaIzq: { pos: new THREE.Vector3(-25, 9, 0), rotY: 0.4 }, pantallaDer: { pos: new THREE.Vector3(25, 9, 0), rotY: -0.4 },
+});
+
 // leyenda
 document.getElementById('leyenda').innerHTML = LEYENDA.map(([p, t]) =>
   `<div><s style="background:#${P[p].toString(16).padStart(6, '0')}"></s>${t}</div>`).join('');
@@ -336,7 +347,8 @@ function aplicarEstado(s) {
   if (s.odoo.ult !== ant.ult && ant.ult !== undefined && s.odoo.ult !== 'sin solicitudes') {
     lanzar(RUTAS.erp); setTimeout(() => lanzar(RUTAS.eco), 1300);
   }
-  ant = { alarma: b.alarma, fcnt: t.fcnt, ult: s.odoo.ult };
+  gem.actualizar(s, ant, ant.alarma === undefined);
+  ant = { alarma: b.alarma, fcnt: t.fcnt, ult: s.odoo.ult, ok: b.ok, est: t.est };
 }
 sondear(); setInterval(sondear, 1000);
 // abrir directamente en un paso: presentacion/#F3
@@ -420,6 +432,10 @@ function irPaso(i) {
     volar(cam, tgt); mostrarCapturas3D(r.caps, p, cam);
     llenarPanel({ chip: r.id === 'Vista' ? 'Pirámide' : 'Hoja de verificación', chipColor: '#3f6ad8', titulo: r.t,
                   sub: `foco: ${e.nombre}`, desc: r.txt, datos: e.datos, caps: r.caps });
+  } else if (r.vista) {
+    // vista del proceso en vivo: sin panel, para que se vean la bomba y el tanque enteros
+    volar(new THREE.Vector3(...r.vista.pos), new THREE.Vector3(...r.vista.target));
+    capas3d.clear(); panel.classList.add('oculto');
   } else {
     volar(VISTA.pos, VISTA.target);
     mostrarCapturas3D(r.caps, new THREE.Vector3(-3, yNivel(4) - 1, 6), VISTA.pos);
@@ -459,7 +475,7 @@ addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { if (abierto) visor.classList.add('oculto'); else cerrarTodo(); }
   else if (ev.key === 'ArrowRight') { if (abierto) moverVisor(1); else { pararAuto(); irPaso(paso + 1); } }
   else if (ev.key === 'ArrowLeft') { if (abierto) moverVisor(-1); else { pararAuto(); irPaso(paso - 1); } }
-  else if (/^[0-6]$/.test(ev.key)) { pararAuto(); irPaso(+ev.key + 1); }
+  else if (/^[0-6]$/.test(ev.key)) { pararAuto(); irPaso(RECORRIDO.findIndex(r => r.id === 'F' + ev.key)); }
 });
 
 // clic en la escena: equipos y capturas flotantes
@@ -491,6 +507,7 @@ renderer.setAnimationLoop(() => {
     if (x >= 1) vuelo = null;
   }
   moverPaquetes(dt);
+  gem.animar(dt, t);
   for (const e of Object.values(EQ)) {
     if (!e.mesh) continue;
     e.flash = Math.max(0, e.flash - dt * 1.8);
