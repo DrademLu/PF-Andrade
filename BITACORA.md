@@ -335,11 +335,19 @@ Resumen con `otlab/resumen_pcap.sh`.
   - R2: `nivel 95` a las 21:18:20 → FCnt 12 (21:18:33) con ALM_N → **#11 (TR-01)** creada a las 21:18:32; FCnt 13 sin duplicado. `libre` a las 21:19:34.
 - Estado de Odoo: **#10 (B-101) y #11 (TR-01) abiertas**.
 
+## 2026-12-17 · Presentación 3D en vivo y scripts de prueba (14:28–15:21 UTC)
+- IP del PC: 10.24.161.242 → `lns 10.24.161.242`. La Heltec 1 se unió a las 14:32:29 (DevAddr 01539922). La Heltec 2 (COM14) estaba enchufada sin unirse.
+- Presentación 3D (`presentacion/`, gemelo digital) probada con datos reales vía `/pf/estado`.
+- R1: #10 en Reparado; presión 880 a las 15:05:07.922 → **#12 (B-101)** a las 15:05:20.288 (12,4 s). Rearme a las 15:05:55.
+- R2: `nivel 95` a las 15:09:30; FCnt 57 con ALM_N → **#13 (TR-01)** a las 15:10:07.841; FCnt 58 y 59 sin duplicar. `libre` a las 15:11:50.
+- Scripts nuevos: `otlab/prueba_r1_bomba.ps1` y `otlab/prueba_r2_tanque.ps1`. Probados con la #12 y la #13 abiertas: los dos muestran «no se duplica» (R1 a las 15:18:39; R2 con FCnt 72 a las 15:20:37).
+- Estado de Odoo: **#12 y #13 abiertas**.
+
 ### Pendiente
 - Decodificador: devolver `{}` si la trama llega vacía (opcional) o explicarlo en el informe.
 - F2_03 (opcional): atributos de Presion mostrando DataType y AccessLevel.
 - Preparar la pregunta oral de F6 y ensayar el recorrido F0–F6 una vez.
-- Cerrar la #10 y la #11 antes de la demostración, para que el docente vea la creación.
+- Cerrar la #12 y la #13 antes de la demostración, para que el docente vea la creación.
 - En la demo: arrancar el programa de OpenPLC y dar `lns <IP>` al gateway; solo la Heltec 1 encendida.
 - Ignition (opcional).
 - La AppKey de la Heltec 1 se escribió en el chat el 2026-12-11. Generar una nueva antes de la entrega.
