@@ -76,9 +76,14 @@ const EQ = {
     desc: 'Señuelo en la red OT: registra el reconocimiento y los ataques.',
     datos: ['H1: reconocimiento con nmap', 'H2: ataque Modbus y su registro en el log'],
     caps: ['H2_01_ataque_y_log_conpot.png'] },
+  atac: { nombre: 'Atacante', sub: 'campo-pf en la red OT', nivel: 0, pos: [24, 10], color: 0xff1744, fuera: true,
+    ficha: { 'IP': '172.28.0.2', 'Herramientas': 'nmap · attack_modbus.py' },
+    desc: 'Equipo dentro de la red OT que hace reconocimiento y envía peticiones Modbus (FC03 y FC06) al Conpot. Modbus TCP no autentica: contra un PLC real, la escritura se aceptaría.',
+    datos: ['H1: reconocimiento con nmap', 'H2: FC06 y FC03 contra el honeypot, todas registradas'],
+    caps: ['H2_01_ataque_y_log_conpot.png'] },
 };
 
-const P = { modbus: 0xffa726, opcua: 0xce93d8, lora: 0x69f0ae, udp: 0x26c6da, mqtt: 0x42a5f5, rpc: 0xff4081, int: 0xb0bec5 };
+const P = { ataque: 0xff1744, modbus: 0xffa726, opcua: 0xce93d8, lora: 0x69f0ae, udp: 0x26c6da, mqtt: 0x42a5f5, rpc: 0xff4081, int: 0xb0bec5 };
 const ENL = [
   { de: 'campo', a: 'plc', p: 'modbus', txt: 'Modbus TCP :5020' },
   { de: 'plc', a: 'opcua', p: 'modbus', txt: 'Modbus TCP :502' },
@@ -90,8 +95,9 @@ const ENL = [
   { de: 'scada', a: 'mes', p: 'int', txt: 'enlace interno' },
   { de: 'mes', a: 'odoo', p: 'rpc', txt: 'JSON-RPC :8069' },
   { de: 'mes', a: 'broker', p: 'mqtt', txt: 'planta/erp/solicitud' },
+  { de: 'atac', a: 'conpot', p: 'ataque', txt: 'Modbus :5020 (ataque)', discontinuo: true, alto: 2.5 },
 ];
-const LEYENDA = [['modbus', 'Modbus TCP'], ['opcua', 'OPC UA'], ['lora', 'LoRaWAN (radio)'], ['udp', 'Semtech UDP'],
+const LEYENDA = [['ataque', 'Ataque (honeypot)'], ['modbus', 'Modbus TCP'], ['opcua', 'OPC UA'], ['lora', 'LoRaWAN (radio)'], ['udp', 'Semtech UDP'],
                  ['mqtt', 'MQTT'], ['rpc', 'JSON-RPC (Odoo)']];
 
 const RECORRIDO = [
@@ -265,6 +271,7 @@ const RUTAS = {
   radio: ['heltec>lopy', 'lopy>chirp', 'chirp>broker', 'broker>scada', 'scada>mes'],
   erp: ['mes>odoo'],
   eco: ['mes>broker'],
+  ataque: ['atac>conpot'],
 };
 const DUR = { lora: 1.6, rpc: 1.3, int: 0.7 };
 function lanzar(ruta, color) {
@@ -292,7 +299,7 @@ function moverPaquetes(dt) {
 
 // ------------------------------------------------------------------ estado (en vivo o demostración)
 const modo = document.getElementById('modo');
-let estado = null, vivo = false, ant = {};
+let estado = null, vivo = false, ant = {}, ultimoAtaque = -1e9;
 const demo = { t0: performance.now(), nsol: 0, ciclo: -1, ult: null, ts: null };
 function estadoDemo() {
   const s = (performance.now() - demo.t0) / 1000, c = s % 60, n = Math.floor(s / 60);
@@ -339,7 +346,17 @@ function aplicarEstado(s) {
   poner('scada', b.ok && t.est !== 'bad' ? 'ok' : 'warn', b.ok ? (t.est === 'bad' ? 'tanque SIN DATOS' : 'tablero /ui') : 'bomba SIN DATOS');
   poner('mes', b.alarma ? 'warn' : 'ok', b.alarma && b.r1 > 0 ? `R1: ${b.r1} s para la solicitud` : 'R1 · R2');
   poner('odoo', s.odoo.cfg ? 'ok' : 'bad', s.odoo.ult);
-  poner('conpot', 'ok', '172.28.0.90');
+  // seguridad: tráfico registrado por el honeypot (vigia_conpot.py -> Node-RED -> /pf/estado)
+  const seg = s.seg || { n: 0 };
+  if (ant.segN !== undefined && seg.n > ant.segN && seg.ultimo) {
+    const k = seg.n - ant.segN, u = seg.ultimo;
+    for (let i = 0; i < Math.min(k, 5); i++) setTimeout(() => lanzar(RUTAS.ataque), i * 300);
+    gem.evento(`<b>Conpot: ${k} petición(es) ${u.proto} de ${u.ip}</b> (FC${u.fc}, unidad ${u.unidad}) registradas por el honeypot`, 'mal');
+    ultimoAtaque = performance.now();
+  }
+  const atacando = performance.now() - ultimoAtaque < 15000;
+  poner('conpot', atacando ? 'bad' : 'ok', seg.n ? `⚠ ${seg.n} peticiones registradas` : '172.28.0.90 · sin tráfico');
+  poner('atac', atacando ? 'bad' : 'warn', atacando ? `ATACANDO · FC${seg.ultimo?.fc}` : '172.28.0.2');
   // eventos -> paquetes
   if (b.ok) lanzar(b.alarma !== ant.alarma && ant.alarma !== undefined ? RUTAS.cableAlarma : RUTAS.cable,
                    b.alarma ? 0xff5252 : undefined);
@@ -348,7 +365,7 @@ function aplicarEstado(s) {
     lanzar(RUTAS.erp); setTimeout(() => lanzar(RUTAS.eco), 1300);
   }
   gem.actualizar(s, ant, ant.alarma === undefined);
-  ant = { alarma: b.alarma, fcnt: t.fcnt, ult: s.odoo.ult, ok: b.ok, est: t.est };
+  ant = { alarma: b.alarma, fcnt: t.fcnt, ult: s.odoo.ult, ok: b.ok, est: t.est, segN: seg.n };
 }
 sondear(); setInterval(sondear, 1000);
 // abrir directamente en un paso: presentacion/#F3

@@ -319,6 +319,7 @@ const diag = { payload: {
        snr: T.snr ?? '—', fcnt: T.fcnt ?? '—', edad: fmt(at), pulso: ahora - (T.rx || 0) < 4000 },
   // sin estado registrado (se conectó antes de desplegar): se deduce de que lleguen ascendentes
   mqtt: { ok: stM.fill ? stM.fill === 'green' : estT !== 'bad', txt: stM.fill ? (stM.fill === 'green' ? 'conectado' : 'desconectado') : (estT !== 'bad' ? 'recibiendo' : '?') },
+  seg: flow.get('seg') || { n: 0 },                        // tráfico registrado por el honeypot Conpot
   odoo } };
 // tendencia de presión: sólo con dato al día (el hueco del gráfico ES el corte)
 const tend = okB && B.bar !== undefined ? [ { topic: 'Presión (bar)', payload: B.bar },
@@ -336,6 +337,23 @@ msg.headers = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' 
 return msg;""", wires=[[http_resp]])
 add(id=nid("hi"), type="http in", z=TAB_S, name="", url="/pf/estado", method="get", upload=False, swaggerDoc="",
     x=400, y=1300, wires=[[f_est]])
+
+# tráfico que registra el honeypot (lo envía otlab/vigia_conpot.py leyendo el log de Conpot)
+comment(TAB_S, 230, 1360, "POST /pf/seguridad: cada petición que registra Conpot (otlab/vigia_conpot.py lee su log)")
+http_resp2 = add(id=nid("hr"), type="http response", z=TAB_S, name="", statusCode="", headers={}, x=830, y=1400, wires=[])
+f_seg = func(TAB_S, 620, 1400, "registrar tráfico Conpot", r"""
+const e = msg.payload || {};
+const s = flow.get('seg') || { n: 0, lista: [] };
+s.n++;
+s.ultimo = { ts: new Date().toISOString(), proto: e.proto || '?', ip: e.ip || '?', fc: e.fc ?? '?', unidad: e.unidad ?? '?',
+             req: String(e.req || '').slice(0, 40) };
+s.lista = [s.ultimo, ...(s.lista || [])].slice(0, 10);
+flow.set('seg', s);
+node.status({ fill: 'red', shape: 'dot', text: `Conpot: ${s.n} peticiones · última ${s.ultimo.ip} FC${s.ultimo.fc}` });
+msg.payload = { ok: true, n: s.n };
+return msg;""", wires=[[http_resp2]])
+add(id=nid("hi"), type="http in", z=TAB_S, name="", url="/pf/seguridad", method="post", upload=False, swaggerDoc="",
+    x=400, y=1400, wires=[[f_seg]])
 
 add(id=nid("i"), type="inject", z=TAB_S, name="cada 1 s", props=[], repeat="1", crontab="", once=True, onceDelay="2",
     topic="", x=380, y=880, wires=[[f_ant, f_cad]])
