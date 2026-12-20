@@ -70,6 +70,27 @@ La pestaña «Supervisión» (Nivel~2) se suscribe a las cuatro variables del ob
 
 La pestaña «Gestión» (Nivel~3) contiene dos reglas. R1 crea una solicitud sobre B-101, con prioridad '3', cuando \cod{Bombeo.Alarma} vale~1 durante más de 10~s. R2 crea una sobre TR-01, con prioridad '2', cuando llega un ascendente con alguna alarma. Antes de crear, el flujo llama por JSON-RPC a \cod{search\_count} sobre \cod{maintenance.request} con el dominio \cod{[['equipment\_id','=',id], ['stage\_id.done','=',False]]}: si ya hay una solicitud abierta de ese equipo, no crea otra. Las credenciales de Odoo se leen de un archivo fuera del repositorio.
 
+\subsection{Visor 3D y gemelo digital}
+\label{sec:visor3d}
+Como complemento del tablero \cod{/ui} se desarrolló una interfaz web en 3D (Fig.~\ref{fig:visor3d}; carpeta \cod{presentacion/} del repositorio), escrita en JavaScript con la biblioteca Three.js. Dibuja la pirámide de IEC~62264-1 como cinco losas superpuestas, una por nivel, con cada equipo del sistema (modbus-sim, OpenPLC, opcua-py, Heltec, LoPy4, ChirpStack, broker, Node-RED y Odoo) en su nivel y con su IP y su puerto. Los enlaces entre equipos están coloreados por protocolo (Modbus TCP, OPC UA, LoRaWAN, Semtech UDP, MQTT y JSON-RPC), y por ellos viajan «paquetes» animados cuando llega un dato nuevo.
+
+Su funcionamiento es el siguiente:
+\begin{itemize}
+    \item \textbf{Fuente de datos.} La pestaña «Supervisión» de Node-RED expone \cod{GET /pf/estado}, un punto HTTP de solo lectura que devuelve en JSON el estado de la cadena: conexión OPC UA, presión, marcha y alarma de la bomba con su calidad y antigüedad, estado del broker y de Odoo, último ascendente del tanque (FCnt, nivel, temperatura, RSSI) y último evento de «Gestión». El navegador lo consulta cada segundo. Si Node-RED no responde, la escena entra en modo \emph{demostración} y lo indica en pantalla; esos valores son simulados y no se usaron como medición en este informe.
+    \item \textbf{Gemelo digital.} En la franja del Nivel~0 hay un modelo de la bomba EB-01 con manómetro, cuyo impulsor gira cuando \cod{Bombeo.BombaMarcha} vale~1 y que se pone en rojo con la alarma, y uno del tanque TR-01 cuyo nivel de agua y termómetro se actualizan con cada ascendente. Dos pantallas muestran la tendencia de la presión (una muestra por segundo) y la del tanque (un punto por ascendente), y una lista registra los eventos: disparo, rearme, ascendentes con alarma y solicitudes de Odoo. Cuando la regla R1 o R2 crea una solicitud aparece una tarjeta sobre Odoo; si la antirrepetición la descarta, la tarjeta dice «No se duplica».
+    \item \textbf{Seguridad.} El script \cod{otlab/vigia\_conpot.py} lee en vivo el registro del honeypot Conpot y envía cada petición detectada a Node-RED (\cod{POST /pf/seguridad}); la escena la dibuja como tráfico del equipo atacante hacia el señuelo.
+    \item \textbf{Recorrido guiado.} Un menú recorre las fases F0--F6 y la de seguridad. En cada una la cámara se acerca al equipo correspondiente y muestra un resumen y las capturas de la carpeta \cod{Evidencias/}. Se navega con las flechas del teclado o con el modo automático.
+    \item \textbf{Ejecución.} El script \cod{presentacion/abrir.ps1} levanta un servidor HTTP local en el puerto 8765 (el navegador no carga módulos desde \cod{file://}), arranca el vigía de Conpot y abre \url{http://127.0.0.1:8765/presentacion/}.
+\end{itemize}
+El visor es una interfaz de Nivel~2: solo lee el estado que ya calcula Node-RED y no escribe en el PLC ni en Odoo, de acuerdo con la regla de que la supervisión solo informa. No forma parte de la cadena medida: los tiempos de la Sección~\ref{sec:resultados} se tomaron con los instrumentos descritos a continuación.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\textwidth]{Img/Visor3D-3.png}
+    \caption{Visor 3D en modo en vivo (Node-RED \cod{/pf/estado}): pirámide IEC~62264-1 con el gemelo de la bomba EB-01 en marcha a 600~cuentas (5,9~bar) y OPC UA en \emph{Good}. En esta captura el camino de radio estaba apagado, por eso el tanque TR-01 aparece «sin datos».}
+    \label{fig:visor3d}
+\end{figure*}
+
 \subsection{Procedimiento de medida}
 Todas las horas se registraron en UTC (la hora local es UTC$-$5) con el reloj del mismo PC, que es común a todos los contenedores. Para el camino cableado se anotó la hora de escritura en el campo (\cod{campo.py}), la lectura del PLC por FC3, la \emph{SourceTimestamp} en UaExpert y la hora de recepción en \cod{mosquitto\_sub}; el script \cod{pf7\_bomba.ps1} automatiza la secuencia. Para el camino de radio se siguió un mismo contador de trama (FCnt) en el monitor serie del nodo, en los eventos de ChirpStack, en el broker y en el tablero. El tráfico se capturó con \cod{tcpdump} en el espacio de red de cada contenedor. Los registros completos están en la bitácora del repositorio (Anexo~\ref{anexo:repo}).
 
