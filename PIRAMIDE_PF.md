@@ -5,7 +5,7 @@ Los datos salen de la **Tabla PF.8** de `TABLAS_PF.md`. Esta figura cierra la fi
 - que cada elemento lleve **IP y puerto**;
 - que cada frontera entre niveles diga su **protocolo**.
 
----
+---y 
 
 ## 1. Herramienta y archivos
 - **draw.io** (diagrams.net), en el escritorio o en el navegador. Es gratis y exporta a PNG y SVG.
